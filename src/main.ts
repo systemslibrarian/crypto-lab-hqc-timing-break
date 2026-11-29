@@ -3,13 +3,13 @@ import './extra.css';
 import { runAttack, makeMessage, createRng } from './engine.ts';
 import { mountApp } from './ui.ts';
 
-// Self-test: optimized binary leaks (Soft-ISD recovers); constant-time binary does not.
+// Self-test: optimized binary leaks (weighted repetition recovers); constant-time binary does not.
 console.group('crypto-lab-hqc-timing-break: cache-channel self-test');
 const msg = makeMessage(8, createRng(0x1234));
 const leak = runAttack(msg, { messageBits: 8, repeats: 5, cacheNoise: 0.12, probes: 16, optimized: true, rng: createRng(0x9999) });
 const fixed = runAttack(msg, { messageBits: 8, repeats: 5, cacheNoise: 0.12, probes: 16, optimized: false, rng: createRng(0x9999) });
-console.log('Optimized binary     -> Soft-ISD:', (leak.accuracySoft * 100).toFixed(0) + '%', 'hard:', (leak.accuracyHard * 100).toFixed(0) + '%');
-console.log('Constant-time binary -> Soft-ISD:', (fixed.accuracySoft * 100).toFixed(0) + '%', '(no usable signal)');
+console.log('Optimized binary     -> weighted repetition:', (leak.accuracySoft * 100).toFixed(0) + '%', 'hard:', (leak.accuracyHard * 100).toFixed(0) + '%');
+console.log('Constant-time binary -> weighted repetition:', (fixed.accuracySoft * 100).toFixed(0) + '%', '(no usable signal)');
 console.log('Total Flush+Reload probes:', leak.totalProbes.toLocaleString());
 console.groupEnd();
 

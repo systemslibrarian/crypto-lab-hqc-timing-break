@@ -1,41 +1,13 @@
-// engine.ts — simulation of the 2026 compiler-induced cache-timing attack on HQC.
-//
-// FAITHFUL MODEL (not a full HQC implementation). Dong & Guo (IACR ePrint
-// 2026/693) showed that the official optimized HQC implementation, although
-// written in constant-time style with mask-based conditional selection, is
-// rewritten by the compiler's optimizer (e.g. Clang -O3) into a *branch*. That
-// branch makes the inner Reed–Muller decoder touch a secret-dependent cache
-// line, which an unprivileged co-located attacker reads with Flush+Reload. The
-// recovered per-position predicates are noisy, so a reliability-aware Soft
-// Information Set Decoding (Soft-ISD) step turns them into a full plaintext /
-// key recovery — the first cache-timing full-decryption oracle on a PQC scheme.
-//
-// We model:
-//   * a secret message (the plaintext a full-decryption oracle recovers)
-//   * an inner code (repetition stand-in for HQC's Reed–Muller code) so each
-//     message bit is carried by several codeword positions
-//   * a per-position conditional select whose branch, when the binary is NOT
-//     constant-time, leaks the codeword bit through a cache hit/miss
-//   * HETEROGENEOUS per-position cache noise: real Flush+Reload traces are not
-//     i.i.d. — some codeword positions land on a quiet, reliably-timed line and
-//     others on a contended line that is nearly always ambiguous. Each position
-//     therefore gets its own flip probability drawn from a range. This is what
-//     makes the reliability-aware Soft-ISD decoder genuinely dominate a plain
-//     unweighted majority vote: majority lets a cluster of high-noise positions
-//     outvote the reliable ones, whereas Soft-ISD down-weights them by |p-0.5|.
-//   * Flush+Reload measurements with that per-position noise -> a noisy hit-rate
-//   * two recoveries: hard-decision majority vs reliability-weighted Soft-ISD
-//   * a "verified constant-time binary" mode where the select touches the same
-//     line every time, so every probe hits and the channel carries no signal.
-//
-// All randomness flows through an injectable RNG so a seed reproduces the same
-// secret + the same measurement noise — required for a fair vulnerable-vs-fixed
-// comparison.
+// Classroom abstraction inspired by Dong and Guo (CRYPTO 2026).
+// Synthetic hit rates represent noisy observations of repeated toy bits.
+// Compare a majority vote with a sum of clipped log odds. The silent mode
+// encodes secret-independent observations as all hits. The same seed replays
+// both the toy bits and the measurement noise.
 
 export type Rng = () => number;
 
 export interface SimParams {
-	messageBits: number; // k: secret plaintext bits to recover (small, for teaching)
+	messageBits: number; // k: number of synthetic message bits
 	repeats: number; // R: inner-code redundancy (repetition stand-in for Reed–Muller)
 	cacheNoise: number; // 0..1: MEAN probability a single Flush+Reload probe is misread
 	probes: number; // Flush+Reload measurements per codeword position
@@ -44,10 +16,7 @@ export interface SimParams {
 	// 0 = homogeneous (every position equally noisy, the old symmetric model);
 	// >0 = a fraction of positions land on a heavily-CONTENDED cache line and
 	// become nearly-ambiguous (flip prob near 0.5), while the rest stay clean.
-	// This heavy-tailed, per-line contention is the realistic case — and the one
-	// where reliability-aware Soft-ISD beats a plain majority vote, because a
-	// cluster of ambiguous positions can win a head-count but not an LLR-weighted
-	// vote. See drawFlipProb for the exact mixture.
+	// This synthetic mixture can produce cases where weighting helps.
 	noiseSpread?: number;
 	rng?: Rng;
 }
@@ -65,7 +34,7 @@ export interface PositionObs {
 export interface AttackResult {
 	observations: PositionObs[];
 	recoveredHard: Uint8Array; // majority vote per message bit
-	recoveredSoft: Uint8Array; // reliability-weighted (Soft-ISD) per message bit
+	recoveredSoft: Uint8Array; // log-odds-weighted vote per message bit
 	accuracyHard: number;
 	accuracySoft: number;
 	bitsCorrectHard: number;
@@ -111,7 +80,7 @@ export function makeMessage(k: number, rng: Rng = Math.random): Uint8Array {
 // The mixture is calibrated so the population mean stays ~`mean`, so raising
 // unevenness redistributes noise rather than simply adding it. This heavy tail
 // of ambiguous positions is what a plain majority vote cannot cope with (they
-// vote at full weight and can form a winning bloc) but an LLR-weighted Soft-ISD
+// vote at full weight and can form a winning bloc) but an log-odds-weighted repetition
 // decoder shrugs off (their votes carry almost no weight).
 export function drawFlipProb(mean: number, spread: number, rng: Rng): number {
 	const s = Math.max(0, Math.min(1, spread));
@@ -129,7 +98,7 @@ export function drawFlipProb(mean: number, spread: number, rng: Rng): number {
 }
 
 // Log-likelihood ratio of "bit == 1" from an observed hit-rate. This is the
-// per-position soft weight the Soft-ISD decoder sums. A hit-rate of 0.5 gives
+// per-position score the repetition decoder sums. A hit-rate of 0.5 gives
 // LLR 0 (no vote); confident hit-rates give a large-magnitude vote whose weight
 // grows super-linearly toward the ends. The hit-rate is clamped away from
 // {0, 1} so the log stays finite (a single trace never proves certainty).
@@ -142,8 +111,7 @@ export function llr(hitRate: number): number {
 // One codeword position's Flush+Reload trace -> a hit-rate over `probes` reads.
 // optimized binary: the branch touches the probed line iff the codeword bit is 1,
 //   so P(hit) = 1 - flipProb when trueBit=1, and flipProb when trueBit=0.
-// constant-time binary: the mask-select always touches the probed line, so every
-//   probe is a hit (P(hit)=1) regardless of the secret — no discrimination.
+// Silent toy channel: every probe is a hit (P(hit)=1) regardless of the bit.
 export function probeRate(trueBit: number, flipProb: number, params: SimParams, rng: Rng): number {
 	const pHit = params.optimized ? (trueBit === 1 ? 1 - flipProb : flipProb) : 1;
 	let hits = 0;
@@ -186,13 +154,8 @@ export function runAttack(message: Uint8Array, params: SimParams): AttackResult 
 		// ones — this is what fails under heterogeneous reliability.
 		const ones = group.reduce((acc, o) => acc + o.hardBit, 0);
 		recoveredHard[i] = ones * 2 > group.length ? 1 : 0;
-		// Soft-ISD: each position casts a log-likelihood-ratio vote. Treating the
-		// observed hit-rate as an estimate of P(bit=1), the LLR log(p/(1-p)) is the
-		// statistically optimal weight: near-0.5 (ambiguous) positions contribute
-		// almost nothing, while confident positions dominate super-linearly. That
-		// is exactly why the reliability-aware decoder beats a plain unweighted
-		// majority once per-position reliability varies — a noisy cluster can win a
-		// head-count but cannot outweigh a handful of confident, clean positions.
+		// Each repetition contributes clipped log odds from its observed hit rate.
+		// Rates near 0.5 contribute little; a strong vote can outweigh weak votes.
 		const score = group.reduce((acc, o) => acc + llr(o.hitRate), 0);
 		recoveredSoft[i] = score > 0 ? 1 : 0;
 	}
@@ -220,8 +183,8 @@ export function runAttack(message: Uint8Array, params: SimParams): AttackResult 
 /**
  * Did the measured channel distinguish anything at all?
  *
- * If every codeword position reports the SAME hit-rate, the probes are
- * independent of the secret and the decoder is guessing a constant vector —
+ * If every codeword position reports the same hit rate, this run gives
+ * the decoder no basis to distinguish positions and it returns a constant vector —
  * which is exactly what the constant-time binary produces (every probe hits, so
  * every hit-rate is 1 and both decoders emit all-ones). Recovery counts from
  * such a run measure the *message's* Hamming weight, not recovered information.

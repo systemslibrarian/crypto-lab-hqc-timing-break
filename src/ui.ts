@@ -38,11 +38,11 @@ function renderHero(): HTMLElement {
       <div class="cl-hero-main">
         <h1 id="hero-heading" class="cl-hero-title">HQC Cache-Timing Break</h1>
         <p class="cl-hero-sub">HQC · Compiler-Induced Flush+Reload · IACR 2026/693</p>
-        <p class="cl-hero-desc">Run a Flush+Reload oracle against a <code class="mono-inline">-O3</code> HQC binary whose constant-time mask-select the compiler rewrote into a secret-dependent branch, then watch reliability-weighted Soft-ISD decoding turn the noisy cache probes into full plaintext recovery.</p>
+        <p class="cl-hero-desc">Compare majority and LLR-weighted repetition decoding on synthetic bits. The experiment was inspired by a compiler-introduced cache leak that Dong and Guo reported in an affected AVX2 build of HQC.</p>
       </div>
       <aside class="cl-hero-why" aria-label="Why it matters">
         <span class="cl-hero-why-label">WHY IT MATTERS</span>
-        <p class="cl-hero-why-text">A source audited to be constant-time is not enough: the optimizer can silently reintroduce the leak in the shipped binary. This was the first cache-timing full-decryption oracle on a NIST post-quantum scheme, so hardening PQC means verifying the compiled artifact.</p>
+        <p class="cl-hero-why-text">Compiler optimization can introduce secret-dependent behavior. The paper’s cache-timing full-decryption-style oracle involved a co-located observer and shared library pages. Verify constant-time behavior on the shipped binary.</p>
       </aside>
     </div>
   `;
@@ -70,8 +70,8 @@ function renderDiff(): HTMLElement {
         <p class="section-kicker">The root cause</p>
         <h2 id="diff-heading">Same Source, Two Binaries</h2>
         <p class="section-footnote">
-          The vulnerability is not in the algorithm or the C source — it is created by the optimizer.
-          Identical source compiles to a constant-time binary or a leaking one depending on the flags.
+          The sketches illustrate how compilation can introduce a secret-dependent branch.
+          The behavior depends on the implementation, compiler, optimization settings and target.
         </p>
       </div>
     </div>
@@ -90,14 +90,13 @@ function renderLab(): HTMLElement {
 	section.innerHTML = `
     <div class="section-heading-row">
       <div>
-        <p class="section-kicker">Live attack</p>
+        <p class="section-kicker">Classroom simulation</p>
         <h2 id="playground-heading" tabindex="-1">Flush+Reload Oracle</h2>
         <p class="section-footnote">
-          Each codeword position runs a secret-dependent select. On the optimized binary that select
-          is a branch, so a Flush+Reload probe hits when the secret bit is 1 and misses when it is 0.
-          Positions differ in how noisy their line is (set by <em>Noise unevenness</em>): a plain
-          majority vote lets a cluster of ambiguous positions outvote the clean ones, while Soft-ISD
-          weights each vote by its reliability. Raise unevenness and Soft-ISD pulls ahead of hard-decision.
+          In this model, each repeated toy bit produces a noisy observation. Majority counts each
+          vote equally, while the weighted vote gives more influence to a hit rate farther from 50%.
+          The real cache observation provides a noisy clue about an internal Reed–Muller decoder value.
+          The paper uses a separate Soft-ISD key-recovery analysis.
         </p>
       </div>
     </div>
@@ -146,13 +145,13 @@ function renderLab(): HTMLElement {
           <span class="fs-scale">~200+ cycles (RAM) →</span>
         </div>
       </div>
-      <p class="cache-primer-note">A single read is noisy, so the attacker repeats it many times per position — the <em>Probes per position</em> slider below.</p>
+      <p class="cache-primer-note">The slider averages repeated synthetic observations. Real traces have hardware-dependent timing and resolution. <a href="https://www.usenix.org/conference/usenixsecurity14/technical-sessions/presentation/yarom">Cache observation background (Yarom and Falkner, 2014)</a>.</p>
     </div>
 
     <form class="control-bar" id="lab-controls" aria-label="Attack simulation controls" onsubmit="return false">
       <div class="control-group">
         <label for="bits">Secret message bits
-          <span class="control-help">plaintext the oracle recovers</span>
+          <span class="control-help">synthetic bits used to compare the votes</span>
         </label>
         <div class="slider-row">
           <input id="bits" name="bits" type="range" min="4" max="12" value="8" />
@@ -172,7 +171,7 @@ function renderLab(): HTMLElement {
 
       <div class="control-group">
         <label for="noise">Cache noise
-          <span class="control-help">probability a probe is misread</span>
+          <span class="control-help">base probability for the synthetic noise model</span>
         </label>
         <div class="slider-row">
           <input id="noise" name="noise" type="range" min="0" max="40" value="12" step="1" />
@@ -192,7 +191,7 @@ function renderLab(): HTMLElement {
 
       <div class="control-group">
         <label for="spread">Noise unevenness
-          <span class="control-help">how much per-position reliability varies — where Soft-ISD wins</span>
+          <span class="control-help">changes the mix of ambiguous and quieter positions</span>
         </label>
         <div class="slider-row">
           <input id="spread" name="spread" type="range" min="0" max="100" value="60" step="1" />
@@ -205,7 +204,7 @@ function renderLab(): HTMLElement {
           <input id="ct" name="ct" type="checkbox" />
           <span class="toggle-text">
             <span class="toggle-title">Constant-time binary</span>
-            <span class="control-help">tame the optimizer — select touches both lines</span>
+            <span class="control-help">show a secret-independent observation</span>
           </span>
         </label>
       </div>
@@ -258,7 +257,16 @@ function renderLab(): HTMLElement {
 		$('probes-val').textContent = probes.value;
 		$('spread-val').textContent = (parseInt(spread.value, 10) / 100).toFixed(2);
 	};
-	[bits, repeats, noise, probes, spread].forEach((i) => i.addEventListener('input', sync));
+	const settingsChanged = () => {
+		sync();
+		for (const preset of section.querySelectorAll('.preset-chip.is-active')) {
+			preset.classList.remove('is-active');
+			preset.setAttribute('aria-pressed', 'false');
+		}
+		labResults.innerHTML = '<p class="section-footnote">Settings changed. Run the simulation to see a new result.</p>';
+		announce('Settings changed. Run the simulation to see a new result.');
+	};
+	[bits, repeats, noise, probes, spread, ct].forEach((i) => i.addEventListener('input', settingsChanged));
 
 	let currentSeed = randomSeed();
 	let seedLocked = false;
@@ -283,16 +291,16 @@ function renderLab(): HTMLElement {
 			})
 			.join('');
 		const footnote = params.optimized
-			? 'Optimized binary: a probe mostly hits for secret bit 1 and misses for 0 — bars split above and below the 50% line.'
-			: 'Constant-time binary: the select touches the probed line every time, so every bar pins near 100% — no information about the secret.';
+			? 'Optimized binary model: a high hit rate favors toy bit 1 and a low rate favors 0. Noise can reverse the vote.'
+			: 'Constant-time binary model: the simulator represents a secret-independent observation with 100% hits. That carries no information about the secret.';
 		// [HIGH] Bridge: a compact copy of the compiled branch that lights up per
 		// hovered/focused bar, tying one bar to one firing of the leaking select.
 		return `
       <div class="timing-chart">
         <p class="chart-encoding" id="chart-encoding">
           <strong>Reading a bar.</strong> Height = probe hit-rate:
-          <span class="enc-key enc-key--tall">tall = secret bit 1</span>,
-          <span class="enc-key enc-key--short">short = secret bit 0</span>.
+          <span class="enc-key enc-key--tall">tall favors toy bit 1</span>,
+          <span class="enc-key enc-key--short">short favors toy bit 0</span>.
           Color = did noise flip the read:
           <span class="enc-key enc-key--hit">green = correct</span>,
           <span class="enc-key enc-key--miss">red = wrong</span>.
@@ -305,7 +313,7 @@ function renderLab(): HTMLElement {
         </div>
         <p class="section-footnote">${footnote}</p>
         <div class="bar-bridge" data-optimized="${params.optimized ? '1' : '0'}">
-          <p class="bar-bridge-title">This bar is one firing of the leaking select</p>
+          <p class="bar-bridge-title">Trace a position in the toy channel</p>
           <pre class="bar-bridge-code" aria-hidden="true"><code><span class="bb-line" data-line="1">if (bit) out = a;   <span class="bb-note">// touches cache line for a</span></span>
 <span class="bb-line" data-line="0">else     out = b;   <span class="bb-note">// touches cache line for b</span></span></code></pre>
           <p class="bar-bridge-say" id="bar-bridge-say" aria-live="polite">Hover or focus a bar to trace it back to the branch.</p>
@@ -352,46 +360,48 @@ function renderLab(): HTMLElement {
 				? `<strong>Defense FAILED.</strong> The constant-time path is selected, yet recovery reached ${measured} — above the ~${chanceBits} bits guessing alone would get, outside the noise band. A working constant-time decoder cannot produce this.` +
 					edge
 				: silentChannel
-					? `Defense held — every probe hit regardless of the secret bit, so the channel carried no information. The ${measured} shown is only what a constant all-ones guess scores against this message, not recovered signal.`
+					? `Defense held in this model. Every simulated observation was identical, so the channel carried no information. A constant all-ones guess matched ${measured}.`
 					: `Defense held — recovery is ${measured}, consistent with the ~${chanceBits} bits guessing alone would get.`
-			: res.accuracySoft === 1
-				? `Full plaintext recovered (${measured}) — a complete decryption oracle.` + edge
+			: silentChannel
+				? `Every position showed the same hit rate. A constant guess matched ${measured}.`
+				: res.accuracySoft === 1
+					? `All toy bits matched (${measured}).` + edge
 				: res.accuracySoft > 0.8
-					? `Most of the message recovered (${measured}); add probes or redundancy to finish.` + edge
+					? `Most toy bits matched (${measured}). Try changing the simulation settings.` + edge
 					: beatsChance
-						? `Weak signal — ${measured}, still above the ~${chanceBits} bits from guessing; raise probes/redundancy or lower cache noise.` +
+						? `${measured} exceeds this toy check’s cutoff for a random guess (mean ${chanceBits} matches).` +
 							edge
-						: `No usable signal — ${measured}, no better than the ~${chanceBits} bits from guessing at this noise level.` +
+						: `${measured} stays within this toy check’s cutoff for a random guess (mean ${chanceBits} matches).` +
 							edge;
 		return `
       <ul class="confusion-row" aria-label="Recovery comparison">
-        <li class="confusion-cell confusion-cell--tp"><span class="confusion-val">${res.bitsCorrectSoft}/${k}</span><span class="confusion-label">Soft-ISD</span></li>
+        <li class="confusion-cell confusion-cell--tp"><span class="confusion-val">${res.bitsCorrectSoft}/${k}</span><span class="confusion-label">Weighted repetition</span></li>
         <li class="confusion-cell confusion-cell--fn"><span class="confusion-val">${res.bitsCorrectHard}/${k}</span><span class="confusion-label">hard-decision</span></li>
         <li class="confusion-cell confusion-cell--fp"><span class="confusion-val">${res.totalProbes.toLocaleString()}</span><span class="confusion-label">probes</span></li>
       </ul>
       <details class="bit-details">
         <summary>Show bit-by-bit recovery</summary>
-        <p class="hero-metric-label hero-metric-label--spaced">Recovered (Soft-ISD)</p>
+        <p class="hero-metric-label hero-metric-label--spaced">Recovered (weighted repetition)</p>
         <div class="bit-row" role="list" aria-label="Recovered message bits">${cells}</div>
         <p class="hero-metric-label hero-metric-label--spaced">Actual message</p>
         <div class="bit-row" role="list" aria-label="Actual message bits">${truthCells}</div>
       </details>
-      <p class="recovery-stat"><strong>${softPct}%</strong> Soft-ISD · ${hardPct}% hard-decision</p>
+      <p class="recovery-stat"><strong>${softPct}%</strong> weighted repetition · ${hardPct}% hard-decision</p>
       <p class="panel-copy">${verdict}</p>
     `;
 	}
 
-	// [HIGH] Soft-ISD explainer. For ONE message bit, expose the per-position
-	// evidence the decoder actually uses: observed hit-rate, the reliability
-	// weight |p-0.5|, and the signed LLR vote log(p/(1-p)). Then contrast the two
+	// Weighted-repetition explainer. For ONE message bit, expose the per-position
+	// evidence the decoder actually uses: observed hit-rate, the scaled
+	// distance 2|p-0.5|, and the signed LLR vote log(p/(1-p)). Then contrast the two
 	// tallies the engine computes — a plain head-count (majority) vs the summed
-	// LLR (Soft-ISD) — so the learner can SEE why weighting wins, not take it on
+	// log odds — so the learner can SEE why weighting wins, not take it on
 	// faith. Everything here is derived from the same observations runAttack
 	// produced; nothing is fabricated.
 	function pickInstructiveBit(res: AttackResult, message: Uint8Array): number {
 		const k = message.length;
 		if (k === 0) return 0;
-		// Prefer a bit where Soft-ISD is right AND hard-decision is wrong: the
+		// Prefer a bit where the weighted vote is right AND hard-decision is wrong: the
 		// headline "reliability weighting rescues a bit majority loses" case.
 		for (let i = 0; i < k; i++) {
 			if (res.recoveredSoft[i] === message[i] && res.recoveredHard[i] !== message[i]) return i;
@@ -458,28 +468,27 @@ function renderLab(): HTMLElement {
 		const softOk = softBit === trueBit;
 		const rescued = softOk && !majorityOk;
 		const note = rescued
-			? `Here a cluster of low-reliability positions <strong>won the head-count</strong> (majority read ${majorityBit}) but their votes carry almost no weight, so the summed LLR still lands on the true bit ${trueBit}. That is the whole point of Soft-ISD.`
+			? `Here a cluster of low-reliability positions <strong>won the head-count</strong> (majority read ${majorityBit}) but their votes carry almost no weight, so the summed LLR still lands on the true bit ${trueBit}. In this example, the more certain vote outweighs several weaker ones.`
 			: majorityBit === softBit
 				? `On this bit both tallies agree (${softBit}). Raise <em>Noise unevenness</em> and re-run: as reliabilities spread out, look for a bit where the head-count and the weighted sum split.`
 				: `The head-count and weighted sum disagree on this bit — reliability weighting overrides the raw vote count.`;
 
 		return `
       <details class="soft-vote">
-        <summary>Why Soft-ISD beats majority vote — trace one bit</summary>
+        <summary>Compare the votes for one toy bit</summary>
         <p class="soft-vote-intro">
           Message bit <strong>${bitIdx}</strong> is carried by ${group.length} codeword positions.
           Each position reads a noisy 0 or 1. <strong>Majority vote</strong> counts those reads at full weight.
-          <strong>Soft-ISD</strong> instead weights each by its reliability <span class="mono-inline mono-inline--tiny">|p−0.5|</span>
-          and sums the signed log-likelihood vote <span class="mono-inline mono-inline--tiny">log(p/(1−p))</span>.
+          <strong>Weighted repetition</strong> sums the signed log odds <span class="mono-inline mono-inline--tiny">log(p/(1−p))</span>, where <em>p</em> is the hit rate clipped to [0.001, 0.999]. The distance column scales the observed rate’s distance from 50% to the range 0–1.
         </p>
         <div class="soft-vote-scroll" tabindex="0" role="region" aria-label="Per-position votes for the traced message bit (scrollable)">
           <table class="soft-vote-table">
-            <caption class="sr-only">Per-position hit-rate, hard read, reliability weight, and signed LLR vote for message bit ${bitIdx}</caption>
+            <caption class="sr-only">Per-position hit-rate, hard read, scaled distance from 50%, and signed log-odds vote for message bit ${bitIdx}</caption>
             <thead>
               <tr>
                 <th scope="col">Hit-rate</th>
                 <th scope="col">Hard read</th>
-                <th scope="col">Reliability |p−0.5|</th>
+                <th scope="col">Distance 2|p−0.5|</th>
                 <th scope="col">LLR vote</th>
               </tr>
             </thead>
@@ -493,7 +502,7 @@ function renderLab(): HTMLElement {
             <span class="tally-flag">${majorityOk ? '✓ matches secret' : '✗ wrong'}</span>
           </li>
           <li class="tally-cell ${softOk ? 'tally-cell--ok' : 'tally-cell--bad'}">
-            <span class="tally-label">Soft-ISD (Σ LLR)</span>
+            <span class="tally-label">Weighted vote (Σ LLR)</span>
             <span class="tally-val">Σ = ${llrSum >= 0 ? '+' : '−'}${Math.abs(llrSum).toFixed(2)} → <strong>${softBit}</strong></span>
             <span class="tally-flag">${softOk ? '✓ matches secret' : '✗ wrong'}</span>
           </li>
@@ -512,7 +521,8 @@ function renderLab(): HTMLElement {
 				? { cls: 'vs-chip vs-chip--tie', text: 'Defense failed' }
 				: { cls: 'vs-chip vs-chip--stark', text: 'Defended' };
 		}
-		if (res.accuracySoft === 1) return { cls: 'vs-chip vs-chip--snark', text: 'Full recovery' };
+		if (!channelDiscriminates(res)) return { cls: 'vs-chip vs-chip--stark', text: 'No variation' };
+		if (res.accuracySoft === 1) return { cls: 'vs-chip vs-chip--snark', text: 'All toy bits matched' };
 		return beatsChance
 			? { cls: 'vs-chip vs-chip--tie', text: 'Partial' }
 			: { cls: 'vs-chip vs-chip--stark', text: 'No signal' };
@@ -532,7 +542,7 @@ function renderLab(): HTMLElement {
 			codeLines.forEach((c) => c.classList.remove('bb-line--hot'));
 			say.textContent = params.optimized
 				? 'Hover or focus a bar to trace it back to the branch.'
-				: 'Constant-time binary: the select touches both lines regardless of the secret — no bar reveals a bit.';
+				: 'Constant-time binary model: each observation is identical, independently of the toy bit.';
 		};
 		const activate = (idx: number) => {
 			const o = res.observations[idx];
@@ -544,7 +554,7 @@ function renderLab(): HTMLElement {
 			const outcome = o.hardBit === o.trueBit ? 'read correctly' : 'flipped by noise';
 			say.innerHTML = params.optimized
 				? `Position ${o.position}: <strong>secret bit = ${o.trueBit}</strong> → branch touches line <strong>${touched}</strong> → probe ${o.trueBit === 1 ? '<span class="bb-hit">HIT</span>' : '<span class="bb-miss">miss</span>'} (${(o.hitRate * 100).toFixed(0)}% over ${params.probes} reads, ${outcome}).`
-				: `Position ${o.position}: the constant-time select touches <strong>both</strong> lines, so this probe hits regardless of the secret bit — the bar carries no information.`;
+				: `Position ${o.position}: this observation shows a hit regardless of the toy bit because the model uses identical observations.`;
 		};
 		bars.forEach((bar) => {
 			const idx = parseInt(bar.dataset['idx'] ?? '-1', 10);
@@ -581,8 +591,10 @@ function renderLab(): HTMLElement {
 		wireBarBridge(res, params);
 		announce(
 			params.optimized
-				? `Attack complete. Soft-ISD recovered ${res.bitsCorrectSoft} of ${message.length} message bits, ${(res.accuracySoft * 100).toFixed(0)}%.`
-				: `Constant-time binary: channel silent, ${(res.accuracySoft * 100).toFixed(0)}% — no better than chance.`,
+				? !channelDiscriminates(res)
+					? `Every position showed the same hit rate. A constant guess matched ${res.bitsCorrectSoft} of ${message.length} toy bits.`
+					: `Simulation complete. Weighted repetition matched ${res.bitsCorrectSoft} of ${message.length} toy bits, ${(res.accuracySoft * 100).toFixed(0)}%.`
+				: `Constant-time model: channel silent. A constant guess matched ${res.bitsCorrectSoft} of ${message.length} toy bits.`,
 		);
 	}
 
@@ -735,7 +747,7 @@ function renderDefenses(): HTMLElement {
     </div>
     <div class="warning-banner" role="note">
       <span class="warning-icon" aria-hidden="true">⚠️</span>
-      <span>Teaching simulation with an abstract cache model and tiny parameters — it shows the <em>shape</em> of the Dong &amp; Guo attack, not a working HQC exploit. Production HQC uses far larger parameters and a real Reed–Muller decoder.</span>
+      <span>The classroom exercise uses synthetic data and repeated bits. Dong &amp; Guo studied an actual Reed–Muller implementation and used Soft-ISD for their separate key-recovery analysis.</span>
     </div>
   `;
 	return section;
@@ -746,14 +758,10 @@ function renderFooter(): HTMLElement {
 	footer.setAttribute('role', 'contentinfo');
 	footer.innerHTML = `
     <p class="section-footnote">
-      Cache model is abstract: each codeword position gets its own misread probability (mean set by
-      cache-noise, scattered by noise-unevenness to mimic quiet vs contended cache lines); a
-      Flush+Reload probe then hits with probability (1 − that position's flip-prob) when the leaked
-      codeword bit is 1 and with (flip-prob) when it is 0. A constant-time binary pins every probe to
-      a hit. Because reliability genuinely varies across positions, the reliability-weighted Soft-ISD
-      step meaningfully beats a plain majority vote — mirroring the documented attack's structure.
-      The inner code here is a plain repetition code standing in for HQC's real Reed–Muller code, so
-      the decoding is illustrative, not a faithful RM decoder. Educational use only.
+      The noise controls vary a synthetic distribution. The simulator represents a secret-independent
+      channel with identical observations and uses repetition votes on toy bits. It omits the real
+      decoder and the timing constraints of collecting measurements. Cache hierarchy, scheduling and
+      other hardware effects can change actual observations. The model’s rates are classroom results.
     </p>
     <nav class="footer-related" aria-label="Related demos">
       <span class="footer-related-label">Related demos:</span>

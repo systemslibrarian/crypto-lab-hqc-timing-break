@@ -88,7 +88,7 @@ async function readLab(page: Page): Promise<RawState> {
     const probes = num(q<HTMLElement>('.confusion-cell--fp .confusion-val')?.textContent ?? 'NaN');
 
     const stat = txt('.recovery-stat');
-    const statNums = stat.match(/([\d.]+)% Soft-ISD · ([\d.]+)% hard-decision/);
+    const statNums = stat.match(/([\d.]+)% weighted repetition · ([\d.]+)% hard-decision/);
 
     const bars = [...document.querySelectorAll<HTMLElement>('.bar')].map((el) => ({
       label: el.getAttribute('aria-label') ?? '',
@@ -244,11 +244,12 @@ async function openLab(page: Page): Promise<void> {
 }
 
 test.describe('the leak', () => {
-  test('a noiseless optimized run recovers every bit, and every bar encodes its own secret bit', async ({ page }) => {
+  test('a noiseless optimized run matches every bit from a mixed fixture', async ({ page }) => {
+    await page.addInitScript(() => { Math.random = () => 16 / 0xffffffff; });
     await openLab(page);
     // Cache noise 0 with no unevenness => flip probability 0 at every position,
     // so the hit-rate is exactly 1 for a secret 1 and exactly 0 for a secret 0.
-    // Full recovery is forced by the model, not by luck of the seed.
+    // All toy bits matched is forced by the model, not by luck of the seed.
     await setControls(page, { bits: 12, repeats: 5, noise: 0, probes: 8, spread: 0, ct: false });
     await runAndWait(page);
     await page.evaluate(() => {
@@ -256,8 +257,8 @@ test.describe('the leak', () => {
     });
     const s = await state(page);
 
-    expect(s.chip).toBe('Full recovery');
-    expect(s.verdict).toBe('Full plaintext recovered (12/12 bits (100%)) — a complete decryption oracle.');
+    expect(s.chip).toBe('All toy bits matched');
+    expect(s.verdict).toBe('All toy bits matched (12/12 bits (100%)).');
     expect(s.soft).toBe(12);
     expect(s.hard).toBe(12);
     expect(s.k).toBe(12);
@@ -283,11 +284,11 @@ test.describe('the leak', () => {
     // ...and the bars agree with the message they claim to have leaked.
     for (const b of s.bars) expect(b.secretBit).toBe(s.actualBits[b.messageBit]);
 
-    await expectLive(page, 'Attack complete. Soft-ISD recovered 12 of 12 message bits, 100%.');
+    await expectLive(page, 'Simulation complete. Weighted repetition matched 12 of 12 toy bits, 100%.');
     expect(s.chartFootnote).toContain('Optimized binary');
   });
 
-  test('recovery counters sum: Soft-ISD count equals the bits that actually match, probes equal the budget', async ({
+  test('recovery counters sum: weighted repetition count equals the bits that actually match, probes equal the budget', async ({
     page,
   }) => {
     await openLab(page);
@@ -332,7 +333,7 @@ test.describe('the leak', () => {
       for (let i = 0; i < s.k; i++) {
         expect(s.bars.filter((b) => b.messageBit === i).length, `${where} bit ${i}`).toBe(s.controls.repeats);
       }
-      await expectLive(page, `recovered ${s.soft} of ${s.k} message bits`);
+      await expectLive(page, `matched ${s.soft} of ${s.k} toy bits`);
     }
   });
 
@@ -369,17 +370,20 @@ test.describe('the leak', () => {
 
       let expectedVerdict: string;
       let expectedChip: string;
-      if (s.soft === s.k) {
-        expectedVerdict = `Full plaintext recovered (${measured}) — a complete decryption oracle.${edge}`;
-        expectedChip = 'Full recovery';
+      if (distinctRates === 1) {
+        expectedVerdict = `Every position showed the same hit rate. A constant guess matched ${measured}.`;
+        expectedChip = 'No variation';
+      } else if (s.soft === s.k) {
+        expectedVerdict = `All toy bits matched (${measured}).${edge}`;
+        expectedChip = 'All toy bits matched';
       } else if (s.soft / s.k > 0.8) {
-        expectedVerdict = `Most of the message recovered (${measured}); add probes or redundancy to finish.${edge}`;
+        expectedVerdict = `Most toy bits matched (${measured}). Try changing the simulation settings.${edge}`;
         expectedChip = beatsChance ? 'Partial' : 'No signal';
       } else if (beatsChance) {
-        expectedVerdict = `Weak signal — ${measured}, still above the ~${chance} bits from guessing; raise probes/redundancy or lower cache noise.${edge}`;
+        expectedVerdict = `${measured} exceeds this toy check’s cutoff for a random guess (mean ${chance} matches).${edge}`;
         expectedChip = 'Partial';
       } else {
-        expectedVerdict = `No usable signal — ${measured}, no better than the ~${chance} bits from guessing at this noise level.${edge}`;
+        expectedVerdict = `${measured} stays within this toy check’s cutoff for a random guess (mean ${chance} matches).${edge}`;
         expectedChip = 'No signal';
       }
 
@@ -387,11 +391,34 @@ test.describe('the leak', () => {
       expect(s.chip, where).toBe(expectedChip);
       // A degraded run must say what to do about it, not just report a number.
       if (s.soft < s.k) {
-        expect(s.verdict, where).toMatch(/add probes or redundancy|raise probes\/redundancy|from guessing/);
+        expect(s.verdict, where).toMatch(/simulation settings|cutoff for a random guess|constant guess/i);
       }
       expect(s.verdict, where).not.toContain('NaN');
     }
   });
+});
+
+test('a uniform observation with a perfect tally remains a constant guess', async ({ page }) => {
+  // This fixture gives four equal toy bits.
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await openLab(page);
+  await setControls(page, { bits: 4, repeats: 1, noise: 0, probes: 1, spread: 0, ct: false });
+  await runAndWait(page);
+  const s = await state(page);
+  expect(s.soft).toBe(4);
+  expect(s.chip).toBe('No variation');
+  expect(s.verdict).toContain('A constant guess matched 4/4');
+  await expectLive(page, 'A constant guess matched 4 of 4 toy bits.');
+});
+
+test('changing a control retires the previous outcome until the next run', async ({ page }) => {
+  await openLab(page);
+  await setControls(page, { ct: true });
+  await expect(page.locator('.result-column')).toHaveCount(0);
+  await expect(page.locator('#lab-results')).toContainText('Settings changed.');
+  await expectLive(page, 'Run the simulation to see a new result.');
+  await runAndWait(page);
+  await expect(page.locator('.recovery-out')).toContainText('Every simulated observation was identical');
 });
 
 test.describe('the defense (constant-time binary)', () => {
@@ -415,9 +442,9 @@ test.describe('the defense (constant-time binary)', () => {
     expect(s.verdict).toContain(`${s.soft}/${s.k} bits`);
     expect(s.chartFootnote).toContain('Constant-time binary');
     expect(s.chartFootnote).toContain('no information about the secret');
-    expect(s.bridgeSay).toContain('touches both lines');
+    expect(s.bridgeSay).toContain('each observation is identical');
     await expectLive(page, 'channel silent');
-    // The Soft-ISD-vs-majority trace is about reading a leak; there is none here.
+    // The weighted repetition-vs-majority trace is about reading a leak; there is none here.
     expect(await page.locator('.soft-vote').count()).toBe(0);
   });
 
@@ -472,7 +499,7 @@ test.describe('the defense (constant-time binary)', () => {
   });
 });
 
-test.describe('Soft-ISD vs majority vote', () => {
+test.describe('weighted repetition vs majority vote', () => {
   test('the traced bit tallies are internally consistent with the rows above them', async ({ page }) => {
     await openLab(page);
     for (const preset of ['clean', 'noisy', 'few']) {
@@ -532,7 +559,7 @@ test.describe('Soft-ISD vs majority vote', () => {
     }
   });
 
-  test('the verdict claims a Soft-ISD edge only when the two counters differ', async ({ page }) => {
+  test('the verdict claims a weighted repetition edge only when the two counters differ', async ({ page }) => {
     await openLab(page);
     for (let i = 0; i < 12; i++) {
       await setControls(page, { bits: 12, repeats: 7, noise: 30, probes: 8, spread: 95, ct: false });
@@ -686,7 +713,7 @@ test.describe('static claims the README makes', () => {
     await expect(source.locator('code')).not.toContainText('if (bit)');
 
     const compiled = cards.nth(1);
-    await expect(compiled.locator('h3')).toContainText('-O3');
+    await expect(compiled.locator('h3')).toContainText('Affected AVX2 build');
     await expect(compiled.locator('.vs-chip')).toHaveText('leaks');
     await expect(compiled.locator('code')).toContainText('if (bit) out = a;');
     await expect(compiled.locator('code')).toContainText('else     out = b;');
@@ -699,7 +726,7 @@ test.describe('static claims the README makes', () => {
     await expect(page.locator('.attack-year')).toHaveText(['2020', '2023', '2024', '2026']);
     const last = steps.nth(3);
     await expect(last.locator('h3')).toContainText('Compiler-induced cache leak');
-    await expect(last.locator('a')).toHaveAttribute('href', 'https://eprint.iacr.org/2026/693');
+    await expect(last.locator('a')).toHaveAttribute('href', 'https://doi.org/10.1007/978-3-032-35398-6_8');
 
     // The 2023 entry must place its leak where the paper does. Huang, Sim,
     // Chuengsatiansup, Guo & Johansson, "Cache-Timing Attack Against HQC",
@@ -717,7 +744,7 @@ test.describe('static claims the README makes', () => {
   test('the four Flush+Reload steps and the do/don’t guide are present', async ({ page }) => {
     await openLab(page);
     await expect(page.locator('.how-step')).toHaveCount(4);
-    await expect(page.locator('.how-step h3')).toHaveText(['Flush', 'Decode', 'Reload', 'Soft-ISD']);
+    await expect(page.locator('.how-step h3')).toHaveText(['Flush', 'Decode', 'Reload', 'Interpret']);
     await expect(page.locator('.trait-list--good li')).toHaveCount(3);
     await expect(page.locator('.trait-list--bad li')).toHaveCount(3);
     await expect(page.locator('.cache-primer')).toContainText('flushes');

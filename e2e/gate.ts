@@ -22,7 +22,7 @@ export const NARROW = { width: 380, height: 800 };
  *     past first paint. axe over an empty container passes having checked
  *     nothing. The whole point of this lab is what the Flush+Reload run
  *     PRODUCES — the per-position bar chart, the recovery tally, the verdict,
- *     the bit-by-bit disclosure and the Soft-ISD trace — and none of it is
+ *     the bit-by-bit disclosure and the weighted repetition trace — and none of it is
  *     markup until a preset has been applied and a run has completed.
  *
  *  3. `violations` IS NOT THE WHOLE ORACLE. See `scan`.
@@ -365,7 +365,7 @@ async function setSlider(page: Page, id: string, value: string, shown: string): 
  *    recovery, `Few probes` a partial or no-signal one, and `Constant-time
  *    binary` takes the OTHER arm of `chipFor`/`recovery` entirely: a
  *    `vs-chip--stark` "Defended" badge, the silent-channel wording, and
- *    `softVote()` returning an empty string so the Soft-ISD disclosure does not
+ *    `softVote()` returning an empty string so the weighted repetition disclosure does not
  *    exist at all. A gate that only ever scanned the default preset never saw
  *    the defended branch, which is half of what this lab teaches.
  *  - the bar bridge has a resting and an active state, and the active one is
@@ -409,7 +409,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
 
   await page.locator('details.soft-vote > summary').click();
   await expect(page.locator('.soft-vote-table tbody tr').first()).toBeVisible();
-  await scan(page, `${theme} / Soft-ISD LLR trace open`);
+  await scan(page, `${theme} / weighted repetition LLR trace open`);
 
   // ── The seed chip's locked rendering ──────────────────────────────────────
   await page.locator('#seed-lock').click();
@@ -447,7 +447,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   // that `softVote()` correctly produced nothing for a non-leaking run.
   await expect(page.locator('#lab-results .vs-chip--stark')).toHaveText('Defended');
   await expect(page.locator('details.soft-vote')).toHaveCount(0);
-  await expect(page.locator('#bar-bridge-say')).toContainText('touches both lines');
+  await expect(page.locator('#bar-bridge-say')).toContainText('each observation is identical');
 
   // ── The constant-time checkbox, driven directly rather than via a preset ──
   await page.locator('#ct').uncheck();
@@ -484,7 +484,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await scan(page, `${theme} / one probe, maximum noise`);
 
   await page.locator('details.soft-vote > summary').click();
-  await scan(page, `${theme} / Soft-ISD trace at maximum noise`);
+  await scan(page, `${theme} / weighted repetition trace at maximum noise`);
 
   // The minimum message: 4 bits, no noise at all.
   await setSlider(page, 'bits', '4', '4');

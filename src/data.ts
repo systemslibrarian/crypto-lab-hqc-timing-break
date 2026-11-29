@@ -5,7 +5,7 @@ export const FACTS = {
 	status: 'NIST-selected code-based KEM (2025)',
 	target: 'Official optimized (AVX2) implementation',
 	channel: 'Flush+Reload cache side-channel',
-	result: 'First cache-timing full-decryption oracle on a PQC scheme',
+	result: 'Cache-timing FD-style oracle in an affected HQC build',
 };
 
 // The crux: source-level constant-time, broken by the optimizer.
@@ -17,20 +17,20 @@ export interface CodeView {
 }
 
 export const SOURCE_VIEW: CodeView = {
-	label: 'C source — constant-time',
+	label: 'Illustrative C source — constant-time intent',
 	tone: 'safe',
 	caption:
-		'Mask-based conditional select: both candidate values are always read and combined with a bitmask. No branch on the secret, so every call touches the same memory — constant-time by construction.',
+		'Mask-based conditional select: both candidate values are always read and combined with a bitmask. This source pattern is intended to keep memory access and control flow independent of the secret. Verify that property in the shipped binary.',
 	code: `// bit is secret; mask = 0x00 or 0xFF
 mask = -(bit & 1);              // 0 -> 0x00, 1 -> 0xFF
 out  = (a & mask) | (b & ~mask); // reads BOTH a and b`,
 };
 
 export const COMPILED_VIEW: CodeView = {
-	label: 'Clang -O3 — rewritten to a branch',
+	label: 'Affected AVX2 build — simplified branch',
 	tone: 'danger',
 	caption:
-		'The optimizer proves the mask equals a boolean and "helpfully" replaces the branchless select with an if/else. Now only one side is read per call, so the cache line touched depends on the secret bit — a leak the source never had.',
+		'This sketch shows the effect of a compiler-introduced branch in an affected build. It illustrates the new dependency and is not a disassembly of the HQC decoder.',
 	code: `// optimizer rewrites the select into control flow
 if (bit) out = a;   // touches cache line for a
 else     out = b;   // touches cache line for b
@@ -45,9 +45,9 @@ export interface Step {
 
 export const STEPS: Step[] = [
 	{ num: 1, title: 'Flush', body: 'Attacker evicts the probed cache line from shared library memory (clflush).' },
-	{ num: 2, title: 'Decode', body: 'Victim runs HQC decapsulation; the rewritten Reed–Muller select touches one line based on a secret bit.' },
+	{ num: 2, title: 'Decode', body: 'In the affected build, a compiler-introduced branch makes a cache access depend on an internal Reed–Muller decoder value.' },
 	{ num: 3, title: 'Reload', body: 'Attacker re-reads the line and times it — fast = it was cached (branch taken), slow = a miss.' },
-	{ num: 4, title: 'Soft-ISD', body: 'Noisy per-position predicates plus reliability weights are decoded into the full plaintext, then the key.' },
+	{ num: 4, title: 'Interpret', body: 'The paper uses noisy observations of decoder state as inputs to a separate Soft-ISD key-recovery analysis. The classroom exercise compares votes on repeated toy bits.' },
 ];
 
 export interface TimelineEntry {
@@ -71,21 +71,21 @@ export const TIMELINE: TimelineEntry[] = [
 		title: 'Cache-timing on vector sampling',
 		leak: 'Data-dependent memory',
 		body: 'Huang et al. (TCHES 2023) built a plaintext-checking oracle from a cache-timing leak in how the reference implementation samples the two fixed-weight vectors r₁ and e — not in the decoder — and recovered the key with it in about 53,857 traces. Moves the threat from wall-clock timing to the cache.',
-		source: { label: 'Huang et al., TCHES (ePrint 2023/102)', url: 'https://eprint.iacr.org/2023/102' },
+		source: { label: 'Huang et al., TCHES 2023', url: 'https://doi.org/10.46586/tches.v2023.i3.136-163' },
 	},
 	{
 		year: '2024',
 		title: 'Divide and Surrender',
 		leak: 'Variable-time division',
 		body: 'Schröder et al. (USENIX) exploited a variable-time CPU division instruction in sampling. The fix: manual Barrett reduction so the step runs in constant time.',
-		source: { label: '“Divide and Surrender”, USENIX 2024', url: 'https://www.usenix.org/conference/usenixsecurity24' },
+		source: { label: '“Divide and Surrender”, USENIX 2024', url: 'https://www.usenix.org/conference/usenixsecurity24/presentation/schr%C3%B6der' },
 	},
 	{
 		year: '2026',
 		title: 'Compiler-induced cache leak',
 		leak: 'Optimizer breaks constant-time',
-		body: 'Dong & Guo showed the official optimized implementation — written in constant-time style — was rewritten by the compiler into a secret-dependent branch in the Reed–Muller decoder. A Flush+Reload oracle plus reliability-aware Soft-ISD gives the first cache-timing full-decryption key recovery on a PQC scheme. Constant-time source is not enough; the binary must preserve it.',
-		source: { label: 'Dong & Guo, IACR ePrint 2026/693', url: 'https://eprint.iacr.org/2026/693' },
+		body: 'Dong & Guo found a compiler-introduced branch in the inner Reed–Muller decoder of an affected AVX2 build. They report a cache-timing full-decryption-style (FD-style) oracle and separate Soft-ISD key recovery. The result motivates verifying constant-time behavior in the shipped binary.',
+		source: { label: 'Dong & Guo, CRYPTO 2026', url: 'https://doi.org/10.1007/978-3-032-35398-6_8' },
 	},
 ];
 
@@ -115,8 +115,8 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
-	{ id: 'clean', label: 'Clean break', desc: 'Optimized binary, low cache noise, many probes. Full recovery.', cacheNoise: 0.08, probes: 24, optimized: true, noiseSpread: 0.4 },
-	{ id: 'noisy', label: 'Noisy co-tenant', desc: 'Optimized binary, uneven cache contention. Soft-ISD earns its keep.', cacheNoise: 0.3, probes: 16, optimized: true, noiseSpread: 0.95 },
+	{ id: 'clean', label: 'Clean break', desc: 'Leaky toy mode with relatively quiet observations and more samples.', cacheNoise: 0.08, probes: 24, optimized: true, noiseSpread: 0.4 },
+	{ id: 'noisy', label: 'Noisy co-tenant', desc: 'Synthetic observations with uneven reliability.', cacheNoise: 0.3, probes: 16, optimized: true, noiseSpread: 0.95 },
 	{ id: 'few', label: 'Few probes', desc: 'Optimized but only a handful of Flush+Reload reads per position.', cacheNoise: 0.18, probes: 4, optimized: true, noiseSpread: 0.7 },
-	{ id: 'fixed', label: 'Constant-time binary', desc: 'Optimizer tamed — every probe hits, the channel is silent.', cacheNoise: 0.08, probes: 24, optimized: false, noiseSpread: 0.4 },
+	{ id: 'fixed', label: 'Constant-time binary', desc: 'Silent toy channel. Every synthetic observation is a hit.', cacheNoise: 0.08, probes: 24, optimized: false, noiseSpread: 0.4 },
 ];
