@@ -747,6 +747,10 @@ test.describe('static claims the README makes', () => {
     await expect(page.locator('.how-step h3')).toHaveText(['Flush', 'Decode', 'Reload', 'Interpret']);
     await expect(page.locator('.trait-list--good li')).toHaveCount(3);
     await expect(page.locator('.trait-list--bad li')).toHaveCount(3);
+    const defenses = page.getByRole('region', { name: 'Keeping the Binary Honest' });
+    await expect(defenses).toContainText(/compiler version, target architecture and\s+optimization configuration/);
+    await expect(defenses.getByRole('link', { name: 'CTGREP study' }))
+      .toHaveAttribute('href', 'https://opencryptology.org/2026/2653');
     await expect(page.locator('.cache-primer')).toContainText('flushes');
     await expect(page.locator('.fs-lane--hit')).toContainText('fast');
     await expect(page.locator('.fs-lane--miss')).toContainText('slow');

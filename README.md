@@ -33,7 +33,7 @@ The noise settings select a synthetic mixture and are not a hardware timing cali
 ## Real-World Usage
 
 - **HQC standardisation** — NIST selected HQC in 2025 as a code-based KEM for algorithmic diversity alongside lattice-based ML-KEM; its implementation security is under active scrutiny.
-- **Binary-level constant-time verification** — dynamic and static checkers (dudect-style timing tests, ctgrind, Binsec/Rel) run on the compiled artifact, motivated directly by compiler-induced leaks like this one.
+- **Binary-level constant-time verification** — run timing tests or static analysis on the shipped artifact for each supported compiler version, target architecture and optimization configuration. [The CTGREP study](https://opencryptology.org/2026/2653) examined seven cryptographic libraries across three Clang versions, six target platforms and thousands of compiler configurations.
 - **Optimization barriers** — `value-barrier` helpers, `volatile`, and inline-asm fences that stop the optimizer from inferring a mask is boolean and rewriting the select.
 - **Flush+Reload hardening** — cache partitioning, constant-time gadgets, and avoiding secret-indexed memory, the standard responses to shared-cache side channels.
 - **Soft Information Set Decoding (Soft-ISD)** — the separate key-recovery analysis described in the paper.

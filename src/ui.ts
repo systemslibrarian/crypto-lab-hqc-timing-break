@@ -715,7 +715,7 @@ function renderTimeline(): HTMLElement {
       <div>
         <p class="section-kicker">Real history</p>
         <h2 id="timeline-heading">How HQC Got Here</h2>
-        <p class="section-footnote">Four documented timing/cache side-channels on HQC — the 2026 compiler-induced leak is the one this lab models, and the first cache-timing full-decryption oracle on PQC.</p>
+        <p class="section-footnote">Four documented timing and cache side channels in HQC. Dong and Guo’s 2026 report describes a cache-timing full-decryption-style oracle in the affected HQC build. The browser exercise uses synthetic observations.</p>
       </div>
     </div>
     <div class="attack-flow">${items}</div>
@@ -733,6 +733,12 @@ function renderDefenses(): HTMLElement {
       <div>
         <p class="section-kicker">Mitigation</p>
         <h2 id="defenses-heading">Keeping the Binary Honest</h2>
+        <p class="section-footnote">
+          Check the binaries you ship for each supported compiler version, target architecture and
+          optimization configuration. In the <a href="https://opencryptology.org/2026/2653">CTGREP study</a>,
+          Liu and colleagues analyzed seven cryptographic libraries across three Clang versions,
+          six target platforms and thousands of compiler configurations.
+        </p>
       </div>
     </div>
     <div class="reuse-grid">
