@@ -101,7 +101,7 @@ export const DEFENSES: DefenseItem[] = [
 	{ good: true, title: 'Constant-time tooling', body: 'Run dynamic/static constant-time checkers (e.g. dudect-style, ctgrind, binsec/rel) on the shipped artifact across compilers and flags.' },
 	{ good: false, title: 'Trust the source comment', body: '“This function is constant-time” in C says nothing about the binary the optimizer actually emits.' },
 	{ good: false, title: 'Test one compiler / one flag set', body: 'A different compiler or -O level can reintroduce the branch; constant-timeness is per-binary, not per-source.' },
-	{ good: false, title: 'Assume PQC math implies PQC safety', body: 'A hard lattice/code problem does not protect a leaky implementation; side channels ignore the math.' },
+	{ good: false, title: 'Assume PQC math implies PQC safety', body: 'Quantum computers already exist. Q-Day would require one powerful and reliable enough to break deployed public-key systems. A hard lattice/code problem does not protect a leaky implementation, and side channels ignore the math.' },
 ];
 
 export interface Preset {
