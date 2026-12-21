@@ -11,7 +11,10 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   border: 1px solid var(--line);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* The ink is --warning-fg, not --accent-2: --warning-bg is a 16% wash of
