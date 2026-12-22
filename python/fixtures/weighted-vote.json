@@ -1,0 +1,204 @@
+{
+  "source": "The channel model written out in the lab's README and in src/engine.ts: drawFlipProb (busy line 0.5 - 0.03u with chance 0.75, quiet line max(0, (0.30 - 0.375)/0.25) * (0.5 + u) = 0), probeRate (a hit with chance 1 - f for bit 1, f for bit 0, always a hit on the constant-time binary), llr (log(p/(1-p)) with p clipped to [0.001, 0.999]) and the majority rule hitRate > 0.5.",
+  "computed_with": "A separate short Python script outside this repository (make_fixture.py): plain formulas with math.log and exact rational arithmetic (fractions.Fraction, math.comb) for the chances. It imports neither the lab nor this kit. The weighted-vote success and the pooled success are from a numpy simulation of 20,000 whole games in the same script folder.",
+  "bits": 32,
+  "positions_per_bit": 45,
+  "positions": 1440,
+  "round_budget": 15,
+  "cache_noise": 0.3,
+  "noise_unevenness": 0.75,
+  "flip_cases": [
+    {
+      "draws": [
+        0.1,
+        0.5
+      ],
+      "flip": 0.485
+    },
+    {
+      "draws": [
+        0.7499,
+        0.0
+      ],
+      "flip": 0.5
+    },
+    {
+      "draws": [
+        0.2,
+        0.999
+      ],
+      "flip": 0.47003
+    },
+    {
+      "draws": [
+        0.75,
+        0.9
+      ],
+      "flip": 0.0
+    },
+    {
+      "draws": [
+        0.99,
+        0.3
+      ],
+      "flip": 0.0
+    }
+  ],
+  "probe_cases": [
+    {
+      "bit": 1,
+      "flip": 0.485,
+      "binary": "optimized",
+      "draws": [
+        0.1,
+        0.6,
+        0.514,
+        0.516,
+        0.9
+      ],
+      "hits": 2
+    },
+    {
+      "bit": 0,
+      "flip": 0.485,
+      "binary": "optimized",
+      "draws": [
+        0.1,
+        0.6,
+        0.484,
+        0.486,
+        0.9
+      ],
+      "hits": 2
+    },
+    {
+      "bit": 1,
+      "flip": 0.0,
+      "binary": "optimized",
+      "draws": [
+        0.0,
+        0.5,
+        0.999999
+      ],
+      "hits": 3
+    },
+    {
+      "bit": 0,
+      "flip": 0.0,
+      "binary": "optimized",
+      "draws": [
+        0.0,
+        0.5,
+        0.999999
+      ],
+      "hits": 0
+    },
+    {
+      "bit": 0,
+      "flip": 0.47,
+      "binary": "constant_time",
+      "draws": [
+        0.2,
+        0.9,
+        0.999
+      ],
+      "hits": 3
+    },
+    {
+      "bit": 1,
+      "flip": 0.5,
+      "binary": "constant_time",
+      "draws": [
+        0.7,
+        0.1
+      ],
+      "hits": 2
+    }
+  ],
+  "log_odds_15": [
+    -6.906754778648554,
+    -2.639057329615259,
+    -1.8718021769015916,
+    -1.3862943611198906,
+    -1.01160091167848,
+    -0.6931471805599454,
+    -0.4054651081081643,
+    -0.13353139262452263,
+    0.13353139262452257,
+    0.4054651081081642,
+    0.6931471805599452,
+    1.0116009116784797,
+    1.3862943611198908,
+    1.8718021769015918,
+    2.639057329615259,
+    6.906754778648553
+  ],
+  "example_bit": {
+    "true_bit": 1,
+    "counts": [
+      15,
+      7,
+      6,
+      8,
+      7,
+      9,
+      5,
+      7,
+      15,
+      6,
+      8,
+      7,
+      7,
+      10,
+      6,
+      8,
+      7,
+      15,
+      4,
+      9,
+      7,
+      6,
+      8,
+      7,
+      15,
+      8,
+      6,
+      7,
+      9,
+      7,
+      6,
+      8,
+      11,
+      7,
+      6,
+      15,
+      7,
+      8,
+      6,
+      9,
+      7,
+      8,
+      6,
+      7,
+      8
+    ],
+    "majority_ones": 20,
+    "majority_bit": 0,
+    "weighted_sum": 31.838791389579328,
+    "weighted_bit": 1,
+    "total_hits": 365,
+    "pooled_bit": 1
+  },
+  "predictions": {
+    "contended_correct_read_15": 0.5469342484047135,
+    "no_quiet_position_per_bit": 2.386474799099523e-06,
+    "majority_bit_failure_15": 0.013203144635025452,
+    "majority_game_success_15": 0.6535641460752053,
+    "weighted_game_success_15_at_least": 0.9999,
+    "chance": 2.3283064365386963e-10,
+    "simulated_games": 20000,
+    "simulated_weighted_wins": 20000,
+    "simulated_majority_wins": 13040,
+    "simulated_pooled_wins": 19990
+  }
+}

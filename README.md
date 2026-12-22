@@ -6,6 +6,8 @@ A classroom model inspired by [Dong and Guo’s study of optimized HQC](https://
 
 The browser compares simple majority with **LLR-weighted repetition decoding** on synthetic bits. Its chart shows a simplified direct-bit channel and its decoder only sums log odds across copies of each bit. The demonstration illustrates how unequal reliability can affect a vote. It uses neither the paper’s decoder-state predicate nor its Soft-ISD key recovery.
 
+In the **Challenge**, students write the vote themselves in Python. Their program recovers 32 secret bits from simulated cache probes. They measure how often a majority vote and a weighted vote succeed on the same counts, and how the same program does on the constant-time binary.
+
 ## When to Use It
 
 - **Teaching "constant-time source ≠ constant-time binary"** — the canonical, concrete example of an optimizer reintroducing a side channel the source had removed.
@@ -21,6 +23,52 @@ The browser compares simple majority with **LLR-weighted repetition decoding** o
 Choose the number of toy bits and repeats, then predict how majority and weighted voting will compare. The chart plots simulated hit rates. Focus a bar to trace a position through the simplified model. The weighted-vote disclosure shows the signed log-odds contributions and their sum. Weights can improve a particular vote, and the two decoders can also agree or favor majority.
 
 The noise settings select a synthetic mixture and are not a hardware timing calibration. In the constant-time model every observation is identical; even a high score from guessing all ones carries no information about the bits. Changing a setting retires the old result until the next run.
+
+## Challenge: Recover 32 Secret Bits in Python
+
+The [Challenge panel](https://systemslibrarian.github.io/crypto-lab-hqc-timing-break/#challenge) lets
+students write and run Python in the page. It has one exercise at advanced level.
+
+Every game makes a new secret of 32 bits. Each bit is copied to 45 positions of a toy codeword,
+1,440 positions in all. Each position gets its own misread chance from the lab's model with
+Cache noise 0.30 and Noise unevenness 0.75, fixed for the whole game. About 3 in 4 positions
+share a busy cache line, where a read is wrong with a chance between 0.47 and 0.50. The others
+sit on a quiet line, where a read is never wrong with these settings.
+
+| The program calls | It receives |
+| --- | --- |
+| `oracle.probe_optimized(rounds)` | for each of the 1,440 positions, how many of `rounds` new reads were cache hits on the leaking binary |
+| `oracle.probe_constant_time(rounds)` | the same on the constant-time binary, where every read is a hit |
+| `oracle.info()` | the sizes and settings of the game (free, up to 8 calls) |
+
+A game allows 15 rounds on both binaries together, and one round reads every position once.
+`recover(oracle)` returns a list of 32 numbers, each 0 or 1, with bit 0 first. A game is won only
+when all 32 bits are right. An exception, a wrong call, more than 15 rounds, a wrong return type
+or a timeout stops the run as an error and is never counted as a win.
+
+Predicted results, from the lab's channel model (exact binomial sums, and a simulation of
+20,000 whole games):
+
+- The worked solution is the lab's weighted vote: for each bit it adds `log(p / (1 - p))` over the
+  45 positions, where `p` is the share of hits kept between 0.001 and 0.999. It loses about
+  1 game in 45,000.
+- A majority vote on the same counts, in which every position says 0 or 1, wins about 65 games
+  in 100 (65.4%). It would need about 500 rounds to win 9,999 games in 10,000, more than 30 times
+  as many probes.
+- Adding up all hits of a bit also keeps the counts. It is a weighted vote too, in which each
+  position counts with its hits minus 7.5 (half of its 15 reads), and it wins about 999 games
+  in 1,000 (99.93%).
+- The starter answers 0 for every bit. The worked solution on the constant-time binary answers 1
+  for every bit. Each wins only for one secret in 2^32, about 1 game in 4 billion.
+
+The channel is the lab's own `makeMessage`, `drawFlipProb` and `probeRate` in `src/engine.ts`,
+driven by the browser's cryptographic generator. The rules of the game are in
+`src/challenge/weighted-vote.ts`. Python runs in the browser with Pyodide, which is served from
+this site and is loaded only after the first run.
+
+**Python kit.** The panel links to `hqc-timing-break-python-kit.zip`, which plays the same game
+on your own computer. It needs Python 3.10 or newer and nothing else. Its source is in
+[`python/`](python/), with its own [README](python/README.md).
 
 ## What Can Go Wrong
 
@@ -50,6 +98,28 @@ npm run dev
 Vite + TypeScript, zero runtime dependencies. `src/engine.ts` generates synthetic observations and compares majority with an LLR-weighted repetition vote; `src/data.ts` holds the source/compiled diff, the attack steps, the HQC leak timeline, and the defenses; `src/ui.ts` is the interactive lab. Dark mode follows your OS preference on first load and is toggleable + persisted. The UI is mobile-first, keyboard-accessible (skip link, visible focus, ARIA labels), and respects `prefers-reduced-motion`, `forced-colors`, and print.
 
 `npm run build` type-checks and produces a production build to `dist/`. GitHub Pages deployment runs on every push to `main` via `.github/workflows/deploy.yml` (build → upload artifact → deploy).
+
+## Build & Verify
+
+```bash
+npm test                          # Python kit tests and unit tests
+npm run build                     # type check and production build
+npm run test:a11y                 # browser, accessibility and Challenge tests on that build
+npm run test:challenge-mutations  # proves that the Challenge tests notice a broken rule
+```
+
+- **45 unit tests**, 11 of them for the Challenge.
+- **15 tests for the Python kit**, which has its own separate Python version of the channel
+  and of the rules.
+- **34 browser tests**, 16 of them for the Challenge. They run real Python in the page, and
+  the accessibility gate checks the panel after a finished run and after an error.
+- **44 deliberate mistakes** in the rules of the Challenge, applied one at a time. Each one
+  changes the production build and makes a named test fail. The measured hashes are in
+  `mutation-evidence-challenge.json`.
+
+`python/fixtures/weighted-vote.json` holds channel draws, log odds, an example bit and the
+predicted success rates that the page and the kit must both reproduce. A separate script
+computed them from the written channel model, not with this lab's code.
 
 ## Related Demos
 

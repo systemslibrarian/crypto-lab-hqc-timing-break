@@ -2,6 +2,7 @@ import './style.css';
 import './extra.css';
 import { runAttack, makeMessage, createRng } from './engine.ts';
 import { mountApp } from './ui.ts';
+import { mountHqcTimingChallenge } from './student-challenge.ts';
 
 // Self-test: optimized binary leaks (weighted repetition recovers); constant-time binary does not.
 console.group('crypto-lab-hqc-timing-break: cache-channel self-test');
@@ -14,6 +15,49 @@ console.log('Total Flush+Reload probes:', leak.totalProbes.toLocaleString());
 console.groupEnd();
 
 mountApp(document.querySelector<HTMLDivElement>('#app')!);
+
+/**
+ * Call `then` once the Flush+Reload exhibit has drawn its first result. That result appears
+ * a moment after the page loads and makes the page longer, so a link to #challenge or
+ * #share= is followed only after it, and lands on the panel.
+ */
+function afterFirstResult(then: () => void): void {
+	const drawn = (): boolean => document.querySelector('#lab-results .timing-chart') !== null;
+	if (drawn()) {
+		then();
+		return;
+	}
+	let done = false;
+	const finish = (): void => {
+		if (done) return;
+		done = true;
+		observer.disconnect();
+		window.clearTimeout(fallback);
+		then();
+	};
+	const observer = new MutationObserver(() => {
+		if (drawn()) finish();
+	});
+	observer.observe(document.querySelector('#lab-results') ?? document.body, { childList: true, subtree: true });
+	const fallback = window.setTimeout(finish, 3000);
+}
+
+const challenge = document.getElementById('challenge');
+if (challenge) {
+	afterFirstResult(() => {
+		mountHqcTimingChallenge(challenge);
+		if (window.location.hash === '#challenge') challenge.scrollIntoView({ block: 'start' });
+
+		// Earlier Challenge links in the Crypto Lab catalog used these two names.
+		const openOldLinks = (): void => {
+			if (window.location.hash !== '#student-adversary' && window.location.hash !== '#attack-challenge') return;
+			window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#challenge`);
+			challenge.scrollIntoView({ block: 'start' });
+		};
+		openOldLinks();
+		window.addEventListener('hashchange', openOldLinks);
+	});
+}
 
 (function initThemeToggle() {
 	const button = document.getElementById('theme-toggle') as HTMLButtonElement | null;

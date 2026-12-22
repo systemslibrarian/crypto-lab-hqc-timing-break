@@ -45,6 +45,9 @@ function renderHero(): HTMLElement {
         <p class="cl-hero-why-text">Compiler optimization can introduce secret-dependent behavior. The paper’s cache-timing full-decryption-style oracle involved a co-located observer and shared library pages. Verify constant-time behavior on the shipped binary.</p>
       </aside>
     </div>
+    <aside class="challenge-callout" aria-label="Student challenge">
+      <a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a>
+    </aside>
   `;
 	return hero;
 }
@@ -794,6 +797,11 @@ export function mountApp(root: HTMLDivElement): void {
 	const main = el('main', 'page-main');
 	main.id = 'main-content';
 	main.append(renderHero(), renderDiff(), renderLab(), renderTimeline(), renderDefenses());
-	shell.append(main, renderFooter());
+	// The student Challenge stands after every exhibit and before the footer. It is drawn
+	// once here and never again, so a student's program survives everything the lab does.
+	const challenge = el('section', 'challenge-shell');
+	challenge.id = 'challenge';
+	challenge.setAttribute('aria-label', 'Challenge');
+	shell.append(main, challenge, renderFooter());
 	root.appendChild(shell);
 }

@@ -1,0 +1,274 @@
+{
+  "recordedAt": "2026-12-22T22:45:57.913Z",
+  "testFile": "src/challenge/weighted-vote.test.ts",
+  "sourceSha256": "9ac80c95ed868161dbe1b33b41976cc628968049f878b6930187b705e1c861e4",
+  "baselineArtifactSha256": "e817a6810c5b91833c8280b571d32d0e1910794dfee81fd294984b78ba68fb30",
+  "restoredArtifactSha256": "e817a6810c5b91833c8280b571d32d0e1910794dfee81fd294984b78ba68fb30",
+  "mutations": [
+    {
+      "name": "the last bit is not checked",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "927ec72aef62ce15a6f42ad2b8a570a222c4a0535e0184c65a35d0ade82ffbaa",
+      "failedTest": "needs every one of the 32 bits, each on its own"
+    },
+    {
+      "name": "the first bit is not checked",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "5436d22b13e4e7ba5f4aa850e4422c2d5428dd0e71845f3f2fb3df0247563400",
+      "failedTest": "needs every one of the 32 bits, each on its own"
+    },
+    {
+      "name": "one wrong bit still wins",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "97bb6e5b4056385e1ac030e37ce374fbbf9c5ee221921e13c3809f455ff544eb",
+      "failedTest": "needs every one of the 32 bits, each on its own"
+    },
+    {
+      "name": "the answer is compared with itself",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "3a112abcd85b5982f0eae2c36098b46071bd7221d02ba3cf6f5872a1176be459",
+      "failedTest": "is won by the weighted vote in fresh games, and the same vote on the constant-time binary loses"
+    },
+    {
+      "name": "every game has the same secret",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "9ac9871fe6ccd1237a6721aad17ec7dcb1f04d14560ccdf0951040da2f6fe044",
+      "failedTest": "deals a new secret and new cache lines for every game"
+    },
+    {
+      "name": "every game has the same lines",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "4a7c9183876a355f7d896c86c0828965c72ae50934f732c9d78d34b026abfd70",
+      "failedTest": "deals a new secret and new cache lines for every game"
+    },
+    {
+      "name": "the generator returns the same number every time",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "a937df4f44ff2d1ba74c96f18045ef60f21a43f4600a32e80f4ed450f0cf99b1",
+      "failedTest": "deals a new secret and new cache lines for every game"
+    },
+    {
+      "name": "reads are not random",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "b58a4bb5770e9c8853eb163163ce8e98c4e66e25477e655db020f2e7d65e79cb",
+      "failedTest": "keeps each line for the whole game and draws new reads for every call"
+    },
+    {
+      "name": "the lines are drawn again for every call",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "e77cdc4b4ead66d3fcb00373d8608fe0d8683452c8108e437ba3205ea8a82af0",
+      "failedTest": "keeps each line for the whole game and draws new reads for every call"
+    },
+    {
+      "name": "the constant-time binary leaks",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "7e61e8d6b38db7e864ed9caa3c2347fecb0081fcd06fbbd671b227124eb1118c",
+      "failedTest": "reads the lab's channel: position p carries bit p // 45, and the constant-time binary always hits"
+    },
+    {
+      "name": "the optimized binary is silent",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "6ec1ecd4db4c63f45e5cefcb09132e51bdbeafb87b295463eaac0714bf06c452",
+      "failedTest": "reads the lab's channel: position p carries bit p // 45, and the constant-time binary always hits"
+    },
+    {
+      "name": "the bits are interleaved",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "fa1f00eda4e1b244331d6cbc4b8aba6dccc8f06bc8b9c4a8c61c552ab962949d",
+      "failedTest": "reads the lab's channel: position p carries bit p // 45, and the constant-time binary always hits"
+    },
+    {
+      "name": "fewer secret bits",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "da8a2e381fc0889ade0031984336b2bb5f27554d99b9202c36bbd0d85bf4807b",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "more positions per bit",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "259e8b59a05f4303ea7e8b2069b82dde604af25af375ed2ff01a9f21bcc586b7",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "one more round",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "3c8086587b81bb035de5a2aa6e520248f36d121ab26a6f7916625153d8db4229",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "more cache noise",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "0aef91e796ebf6d81b2cf47e894ef9847b3e3a20db2528135ecee40828f98a01",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "fewer busy lines",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "873945b58451a9c4afa1c99d10fb070fa4523ae3824ea5f8fc3c4ffa5b7c32d4",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "more free info() calls than the page says",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "12acc9392741a7a82773e6f7686db60884bc266644ea1697a8667fae99b73f7c",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() states the wrong number of bits",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "ed5ba8b3578399ed9f087ad9944349cd63e33abf612c7a12914807f67bcef1b0",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() states the wrong layout",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "a74ac53e4e23d849d20a26f060ca9621fe53023a6c7f3c1a5e08d26dfe7f4a8d",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() states the wrong number of positions",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "3df6a2bd8f57aff0e287c515bcd15ea27248c68aefab0d036fe1763c9aaf95f3",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() hides the round budget",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "f988f8a36ae7cfccef3548e7b3aa65e8166a49c9a172c29ae8d33196f4dec101",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() states the wrong noise",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "5c894bc4b43f1e68a6e8255d0070f467ba5f11bbc083785daabb08fc384054cc",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "info() states the wrong unevenness",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "a709fb6e1d1fa26a2b9ddad7a352e9465b9605c41b18daddd8c8c47558c46f3a",
+      "failedTest": "pins the sizes, the round budget, the lab settings and what info() discloses"
+    },
+    {
+      "name": "the round budget is not enforced",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "00e334930db7a4d29771850b2ffe98850caeac4b4eff28f8d377a14a86a31173",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "rounds on the constant-time binary are free",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "d044b0df99426acbada000ea4b5d9105a2df1e22359d7d04156a4eae38a12228",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "rounds are not counted",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "08b56189715e2e8dbbcba1961902ca301730af579dcbf9cb20ea97c9f345bb60",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "zero rounds are accepted",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "5e2771512deaa7309d26d2ac48bb4ce27b44a32ca5e396e25387803c583a3eec",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "part of a round is accepted",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "4fba0bfab3aa32330fc52e3c9d4a824e5d88918709465103f863072b6da767a4",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "the info() limit is not enforced",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "3c83ff1cd93874e983247834986416e0a2e33ef57125448145ebcca099df3aad",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "info() accepts an argument",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "48854cf3c8c814e0c5850f45ec4bbaa10b08347ab9f39068e881b835ab87ef90",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "text is accepted as an answer",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "7f39c2416d5584398037306e99f9d3c3a0316a1fd6111a093a50d8d35278f71c",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "any length near 32 is accepted",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "5d21e0de74fc84ecd59df350708d353caff60816c036cdc303e8f4e4a49bcf2b",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "True and False are accepted",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "733de2066d0c4c4ba6b657719516b67cad01857994560947720e6db04be120f5",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "any number is accepted as a bit",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "081860d2cd2ebba195f63e5834e08cf1dad589c7a4f8c078d0e24c66480fe55b",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "the constant-time reason is never given",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "75694441cc0f3939ff893ecc9ad950ccfc09b03beae180bb2d38cd6af98a9f73",
+      "failedTest": "names what went wrong in plain words"
+    },
+    {
+      "name": "the no-probe reason is never given",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "2ccc44e26394c29b872f8e69a5de44f83eb636de4a4592306436e7df4e6ed198",
+      "failedTest": "names what went wrong in plain words"
+    },
+    {
+      "name": "counts are hit rates, not counts",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "cf1f07d3fc8b0f9bdd16e528c201e53f30029e3fb2e234d2f36592e88fcb587f",
+      "failedTest": "reads the lab's channel: position p carries bit p // 45, and the constant-time binary always hits"
+    },
+    {
+      "name": "a probe call reads one round only",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "0048141510e51c08b38f6c8c06d27bd1ef3d09dd1fed5071c4ad21393ad87651",
+      "failedTest": "reads the lab's channel: position p carries bit p // 45, and the constant-time binary always hits"
+    },
+    {
+      "name": "every answer item is read as 0",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "36366a835902346136345770744edfc59a325741efe68f1d457d0989b09e49df",
+      "failedTest": "stops the game on a wrong answer, a wrong probe call or too many rounds"
+    },
+    {
+      "name": "the record shows the secret as the answer",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "0aa8fbaf689351bec77b4df57eb2019fff36f46e38fb4cb88a852b0872d6d1fb",
+      "failedTest": "records the secret, the answer and the rounds with the result"
+    },
+    {
+      "name": "the record hides the wrong bits",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "156b0a1769008f17d723e6e9578fc2e1b7ab455bd570465d5b8c3c98cfc09d77",
+      "failedTest": "records the secret, the answer and the rounds with the result"
+    },
+    {
+      "name": "the title counts one bit too many",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "da72552681975b6921d0ba62a669ec96b014974ae56c58185a5fcb9e106b8095",
+      "failedTest": "names what went wrong in plain words"
+    },
+    {
+      "name": "the record mixes up the rounds",
+      "file": "src/challenge/weighted-vote.ts",
+      "artifactSha256": "7474308ffea25c4033a4fc627ba73d0e8e82763ac09c79d114cbe5f493e9d37d",
+      "failedTest": "records the secret, the answer and the rounds with the result"
+    }
+  ],
+  "allKilled": true
+}
