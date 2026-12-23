@@ -46,7 +46,9 @@ const challenge = document.getElementById('challenge');
 if (challenge) {
 	afterFirstResult(() => {
 		mountHqcTimingChallenge(challenge);
-		if (window.location.hash === '#challenge') challenge.scrollIntoView({ block: 'start' });
+		// A link to the Challenge or to another exhibit of the strip lands on it now that the page above has its length.
+		const exhibit = Array.from(document.querySelectorAll('.exhibit-strip a')).some((link) => link.getAttribute('href') === window.location.hash);
+		if (exhibit) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
 
 		// Earlier Challenge links in the Crypto Lab catalog used these two names.
 		const openOldLinks = (): void => {

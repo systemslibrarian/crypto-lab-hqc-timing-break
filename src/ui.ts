@@ -66,6 +66,7 @@ function codeCard(v: CodeView): string {
 
 function renderDiff(): HTMLElement {
 	const section = el('section', 'lab-section');
+	section.id = 'same-source';
 	section.setAttribute('aria-labelledby', 'diff-heading');
 	section.innerHTML = `
     <div class="section-heading-row">
@@ -695,6 +696,7 @@ function renderLab(): HTMLElement {
 
 function renderTimeline(): HTMLElement {
 	const section = el('section', 'lab-section');
+	section.id = 'history';
 	section.setAttribute('aria-labelledby', 'timeline-heading');
 	const items = TIMELINE.map((t) => {
 		const cite = t.source
@@ -728,6 +730,7 @@ function renderTimeline(): HTMLElement {
 
 function renderDefenses(): HTMLElement {
 	const section = el('section', 'lab-section');
+	section.id = 'defenses';
 	section.setAttribute('aria-labelledby', 'defenses-heading');
 	const good = DEFENSES.filter((d) => d.good).map((d) => `<li><strong>${d.title}.</strong> ${d.body}</li>`).join('');
 	const bad = DEFENSES.filter((d) => !d.good).map((d) => `<li><strong>${d.title}.</strong> ${d.body}</li>`).join('');
@@ -758,42 +761,83 @@ function renderDefenses(): HTMLElement {
       <span class="warning-icon" aria-hidden="true">⚠️</span>
       <span>The classroom exercise uses synthetic data and repeated bits. Dong &amp; Guo studied an actual Reed–Muller implementation and used Soft-ISD for their separate key-recovery analysis.</span>
     </div>
-  `;
-	return section;
-}
-
-function renderFooter(): HTMLElement {
-	const footer = el('footer', 'lab-section lab-section--footer');
-	footer.setAttribute('role', 'contentinfo');
-	footer.innerHTML = `
     <p class="section-footnote">
       The noise controls vary a synthetic distribution. The simulator represents a secret-independent
       channel with identical observations and uses repetition votes on toy bits. It omits the real
       decoder and the timing constraints of collecting measurements. Cache hierarchy, scheduling and
       other hardware effects can change actual observations. The model’s rates are classroom results.
     </p>
-    <p class="footer-links">
-      <a href="https://github.com/systemslibrarian/crypto-lab-hqc-timing-break" rel="noopener">Source on GitHub</a>
-      <span aria-hidden="true">·</span>
-      <a href="https://github.com/systemslibrarian?tab=repositories&q=crypto-lab" rel="noopener">More crypto-lab demos</a>
-    </p>
-    <p class="scripture">“So whether you eat or drink or whatever you do, do it all for the glory of God.” — 1 Corinthians 10:31</p>
   `;
-	return footer;
+	return section;
+}
+
+/** The exhibits in page order, for the strip under the hero. The Challenge is last. */
+const EXHIBITS: readonly { id: string; title: string }[] = [
+	{ id: 'same-source', title: 'Same Source, Two Binaries' },
+	{ id: 'lab', title: 'Flush+Reload Oracle' },
+	{ id: 'history', title: 'How HQC Got Here' },
+	{ id: 'defenses', title: 'Keeping the Binary Honest' },
+	{ id: 'challenge', title: 'Challenge' },
+];
+
+function renderStrip(): HTMLElement {
+	const nav = el('nav', 'exhibit-strip');
+	nav.setAttribute('aria-label', 'Exhibits');
+	nav.innerHTML = `
+    <ol role="list">
+      ${EXHIBITS.map(
+				(x, i) => `
+      <li><a class="exhibit-strip-item" href="#${x.id}"><span class="exhibit-strip-num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span> ${x.title}</a></li>`,
+			).join('')}
+    </ol>
+  `;
+	return nav;
+}
+
+/**
+ * Underline the strip cell of the exhibit being read: the last exhibit whose top has
+ * scrolled above a line near the top of the window, or the first exhibit before that.
+ */
+function followStrip(nav: HTMLElement): void {
+	const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('a.exhibit-strip-item'));
+	const targets = EXHIBITS.map((x) => document.getElementById(x.id));
+	let queued = false;
+	const update = (): void => {
+		queued = false;
+		const line = Math.max(100, window.innerHeight * 0.3);
+		let current = 0;
+		targets.forEach((target, i) => {
+			if (target && target.getBoundingClientRect().top <= line) current = i;
+		});
+		links.forEach((link, i) => {
+			if (i === current) link.setAttribute('aria-current', 'true');
+			else link.removeAttribute('aria-current');
+		});
+	};
+	const queue = (): void => {
+		if (queued) return;
+		queued = true;
+		window.requestAnimationFrame(update);
+	};
+	window.addEventListener('scroll', queue, { passive: true });
+	window.addEventListener('resize', queue);
+	update();
 }
 
 export function mountApp(root: HTMLDivElement): void {
 	const shell = el('div', 'page-shell');
-	// index.html has no <main>, so the lab content gets one here. The footer stays
-	// a sibling of <main> so its contentinfo landmark remains top level.
+	// index.html has no <main>, so the lab content gets one here. Further reading,
+	// Related demos and the footer follow it in index.html, in the same column.
 	const main = el('main', 'page-main');
 	main.id = 'main-content';
-	main.append(renderHero(), renderDiff(), renderLab(), renderTimeline(), renderDefenses());
-	// The student Challenge stands after every exhibit and before the footer. It is drawn
+	// The student Challenge stands after every exhibit, last in <main>. It is drawn
 	// once here and never again, so a student's program survives everything the lab does.
 	const challenge = el('section', 'challenge-shell');
 	challenge.id = 'challenge';
 	challenge.setAttribute('aria-label', 'Challenge');
-	shell.append(main, challenge, renderFooter());
+	const strip = renderStrip();
+	main.append(renderHero(), strip, renderDiff(), renderLab(), renderTimeline(), renderDefenses(), challenge);
+	shell.append(main);
 	root.appendChild(shell);
+	followStrip(strip);
 }

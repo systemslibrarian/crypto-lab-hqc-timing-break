@@ -95,7 +95,9 @@ test('using the exhibit keeps the student\'s program, and the footer stays after
   await expect(page.locator('#lab-results .timing-chart')).toBeVisible();
   await expect(page.locator('#student-code')).toHaveValue(SOLUTION);
   await expect(page.locator('footer')).toHaveCount(1);
-  await expect(page.locator('#challenge + footer')).toContainText('1 Corinthians 10:31');
+  // The shared layout: the panel ends <main>, then Further reading, Related demos and the footer with the verse.
+  await expect(page.locator('main > #challenge:last-child')).toHaveCount(1);
+  await expect(page.locator('#further-reading + .related-demos + footer')).toContainText('1 Corinthians 10:31');
 });
 
 /* ---------- The same in every lab ---------- */
