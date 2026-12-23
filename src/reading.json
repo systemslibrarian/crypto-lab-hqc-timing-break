@@ -1,5 +1,56 @@
 [
   {
+    "label": "Original HQC paper",
+    "citation": "Carlos Aguilar Melchor, Olivier Blazy, Jean-Christophe Deneuville, Philippe Gaborit, Gilles Zémor. Efficient Encryption From Random Quasi-Cyclic Codes. IEEE Transactions on Information Theory 64(5), 2018, pp. 3927-3943.",
+    "doi": "10.1109/tit.2018.2804444",
+    "catalogId": "EP2016-1194",
+    "checkedUtc": "2026-12-23",
+    "note": "The paper that introduced HQC: encryption based on decoding random quasi-cyclic codes in the Hamming metric, with an IND-CPA security proof and an analysis of decryption failures. Start here for the scheme that the HQC attacks below target."
+  },
+  {
+    "label": "Timing attack on HQC's BCH decoder",
+    "citation": "Guillaume Wafo-Tapa, Slim Bettaieb, Loïc Bidoux, Philippe Gaborit, Etienne Marcatel. A Practicable Timing Attack Against HQC and its Countermeasure. Advances in Mathematics of Communications 16(3), pp. 621-642; published online 2020.",
+    "doi": "10.3934/amc.2020126",
+    "catalogId": "CL9637",
+    "checkedUtc": "2026-12-23",
+    "note": "A chosen-ciphertext timing attack that recovers the HQC secret key because the running time of the BCH decoder depends on the weight of the error, with a constant-time BCH decoder as the countermeasure: the 2020 entry of How HQC Got Here."
+  },
+  {
+    "label": "Original Flush+Reload paper",
+    "citation": "Yuval Yarom, Katrina Falkner. FLUSH+RELOAD: A High Resolution, Low Noise, L3 Cache Side-Channel Attack. 23rd USENIX Security Symposium, 2014; first circulated as IACR ePrint 2013/448.",
+    "doi": null,
+    "catalogId": "CL274",
+    "checkedUtc": "2026-12-23",
+    "officialSource": "https://eprint.iacr.org/2013/448",
+    "linkLabel": "IACR ePrint 2013/448",
+    "noDoiReason": "OpenAlex lists no DOI for this paper, in its USENIX Security 2014 or its ePrint form; the IACR ePrint version that the Master Catalog row records is linked.",
+    "note": "Introduces Flush+Reload, which watches a victim's accesses to memory pages it shares with the spy through the last-level cache, so the two need not share a CPU core. The Flush+Reload Oracle exhibit and the Challenge's cache probes model this measurement."
+  },
+  {
+    "label": "Cache-timing attack on HQC",
+    "citation": "Senyang Huang, Rui Qi Sim, Chitchanok Chuengsatiansup, Qian Guo, Thomas Johansson. Cache-Timing Attack Against HQC. IACR Transactions on Cryptographic Hardware and Embedded Systems 2023(3), 2023, pp. 136-163.",
+    "doi": "10.46586/tches.v2023.i3.136-163",
+    "catalogId": "CL454",
+    "checkedUtc": "2026-12-23",
+    "note": "The first chosen-ciphertext cache-timing attacks on the HQC reference implementation: a leak while two vectors are generated gives a plaintext-checking oracle, shown with Flush+Reload and with Prime+Probe on Intel SGX, and the key is recovered from about 53,857 traces on average. It is the 2023 entry of How HQC Got Here."
+  },
+  {
+    "label": "Cache-timing attack on optimized HQC",
+    "citation": "Haiyue Dong, Qian Guo. Breaking Optimized HQC: The First Cache-Timing Full Decryption Oracle Key-Recovery Attack in Post-Quantum Cryptography. Advances in Cryptology – CRYPTO 2026, Springer, 2026, pp. 224-255.",
+    "doi": "10.1007/978-3-032-35398-6_8",
+    "catalogId": "CL1863",
+    "checkedUtc": "2026-12-23",
+    "note": "The attack behind this lab: a cache-timing full-decryption oracle against an optimized HQC implementation, used to recover the secret key. The Flush+Reload Oracle exhibit and the Challenge are classroom models inspired by it, on synthetic bits."
+  },
+  {
+    "label": "How compilers break constant-time code",
+    "citation": "Moritz Schneider, Daniele Lain, Ivan Puddu, Nicolas Dutly, Srdjan Čapkun. Breaking Bad: How Compilers Break Constant-Time Implementations. Proceedings of the 20th ACM Asia Conference on Computer and Communications Security (ASIA CCS 2025), 2025, pp. 1690-1706.",
+    "doi": "10.1145/3708821.3733909",
+    "catalogId": "ARX-2410.13489v2",
+    "checkedUtc": "2026-12-23",
+    "note": "Shows how compiler optimizations undo defensive constant-time code, such as choosing between two values with arithmetic instead of a secret-dependent branch, and, in a large study of hardened cryptographic libraries on x86, ARM, RISC-V and MIPS targets, finds compiler-induced secret-dependent operations in some of them: the lesson of Same Source, Two Binaries and Keeping the Binary Honest."
+  },
+  {
     "label": "Constant-time implementation verification",
     "citation": "José Bacelar Almeida, Manuel Barbosa, Gilles Barthe, François Dupressoir, Michael Emmi. Verifying Constant-Time Implementations. 25th USENIX Security Symposium, 2016, pp. 53-70.",
     "doi": null,

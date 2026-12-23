@@ -772,14 +772,6 @@ function renderFooter(): HTMLElement {
       decoder and the timing constraints of collecting measurements. Cache hierarchy, scheduling and
       other hardware effects can change actual observations. The model’s rates are classroom results.
     </p>
-    <nav class="footer-related" aria-label="Related demos">
-      <span class="footer-related-label">Related demos:</span>
-      <a href="https://systemslibrarian.github.io/crypto-lab-hqc-timing/" rel="noopener">HQC timing oracle</a>
-      <a href="https://systemslibrarian.github.io/crypto-lab-hqc-vault/" rel="noopener">HQC vault</a>
-      <a href="https://systemslibrarian.github.io/crypto-lab-kyberslash/" rel="noopener">KyberSlash</a>
-      <a href="https://systemslibrarian.github.io/crypto-lab-lattice-fault/" rel="noopener">Lattice fault</a>
-      <a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/" rel="noopener">Timing oracle</a>
-    </nav>
     <p class="footer-links">
       <a href="https://github.com/systemslibrarian/crypto-lab-hqc-timing-break" rel="noopener">Source on GitHub</a>
       <span aria-hidden="true">·</span>

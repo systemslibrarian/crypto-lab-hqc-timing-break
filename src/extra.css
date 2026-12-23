@@ -970,27 +970,6 @@
 	text-underline-offset: 2px;
 }
 
-.footer-related {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.4rem 0.85rem;
-	align-items: center;
-	justify-content: center;
-	margin: 0.4rem 0;
-	font-size: 0.82rem;
-}
-.footer-related-label {
-	color: var(--ink-soft);
-	font-weight: 600;
-}
-.footer-related a {
-	color: var(--accent, #35d6bb);
-	text-decoration: none;
-}
-.footer-related a:hover {
-	text-decoration: underline;
-}
-
 /* --- tiny inline mono badge --------------------------------- */
 .mono-inline--tiny {
   min-width: 0;

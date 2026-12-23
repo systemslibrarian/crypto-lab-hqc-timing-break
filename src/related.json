@@ -1,0 +1,7 @@
+[
+  { "id": "hqc-timing", "title": "HQC Timing" },
+  { "id": "hqc-vault", "title": "HQC Vault" },
+  { "id": "kyberslash", "title": "KyberSlash" },
+  { "id": "lattice-fault", "title": "Lattice Fault" },
+  { "id": "timing-oracle", "title": "Timing Oracle" }
+]

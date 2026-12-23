@@ -154,13 +154,33 @@
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
-    <p>Construction specifications and implementation references for the components and comparisons named below.</p>
-    <ul>
+    <p>The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.</p>
+    <ul role="list">
+      <li><strong>Original HQC paper.</strong> Carlos Aguilar Melchor, Olivier Blazy, Jean-Christophe Deneuville, Philippe Gaborit, Gilles Zémor. Efficient Encryption From Random Quasi-Cyclic Codes. IEEE Transactions on Information Theory 64(5), 2018, pp. 3927-3943. <a href="https://doi.org/10.1109/tit.2018.2804444" target="_blank" rel="noopener noreferrer">doi:10.1109/tit.2018.2804444</a>. The paper that introduced HQC: encryption based on decoding random quasi-cyclic codes in the Hamming metric, with an IND-CPA security proof and an analysis of decryption failures. Start here for the scheme that the HQC attacks below target.</li>
+      <li><strong>Timing attack on HQC&#39;s BCH decoder.</strong> Guillaume Wafo-Tapa, Slim Bettaieb, Loïc Bidoux, Philippe Gaborit, Etienne Marcatel. A Practicable Timing Attack Against HQC and its Countermeasure. Advances in Mathematics of Communications 16(3), pp. 621-642; published online 2020. <a href="https://doi.org/10.3934/amc.2020126" target="_blank" rel="noopener noreferrer">doi:10.3934/amc.2020126</a>. A chosen-ciphertext timing attack that recovers the HQC secret key because the running time of the BCH decoder depends on the weight of the error, with a constant-time BCH decoder as the countermeasure: the 2020 entry of How HQC Got Here.</li>
+      <li><strong>Original Flush+Reload paper.</strong> Yuval Yarom, Katrina Falkner. FLUSH+RELOAD: A High Resolution, Low Noise, L3 Cache Side-Channel Attack. 23rd USENIX Security Symposium, 2014; first circulated as IACR ePrint 2013/448. <a href="https://eprint.iacr.org/2013/448" target="_blank" rel="noopener noreferrer">IACR ePrint 2013/448</a>. Introduces Flush+Reload, which watches a victim&#39;s accesses to memory pages it shares with the spy through the last-level cache, so the two need not share a CPU core. The Flush+Reload Oracle exhibit and the Challenge&#39;s cache probes model this measurement.</li>
+      <li><strong>Cache-timing attack on HQC.</strong> Senyang Huang, Rui Qi Sim, Chitchanok Chuengsatiansup, Qian Guo, Thomas Johansson. Cache-Timing Attack Against HQC. IACR Transactions on Cryptographic Hardware and Embedded Systems 2023(3), 2023, pp. 136-163. <a href="https://doi.org/10.46586/tches.v2023.i3.136-163" target="_blank" rel="noopener noreferrer">doi:10.46586/tches.v2023.i3.136-163</a>. The first chosen-ciphertext cache-timing attacks on the HQC reference implementation: a leak while two vectors are generated gives a plaintext-checking oracle, shown with Flush+Reload and with Prime+Probe on Intel SGX, and the key is recovered from about 53,857 traces on average. It is the 2023 entry of How HQC Got Here.</li>
+      <li><strong>Cache-timing attack on optimized HQC.</strong> Haiyue Dong, Qian Guo. Breaking Optimized HQC: The First Cache-Timing Full Decryption Oracle Key-Recovery Attack in Post-Quantum Cryptography. Advances in Cryptology – CRYPTO 2026, Springer, 2026, pp. 224-255. <a href="https://doi.org/10.1007/978-3-032-35398-6_8" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-032-35398-6_8</a>. The attack behind this lab: a cache-timing full-decryption oracle against an optimized HQC implementation, used to recover the secret key. The Flush+Reload Oracle exhibit and the Challenge are classroom models inspired by it, on synthetic bits.</li>
+      <li><strong>How compilers break constant-time code.</strong> Moritz Schneider, Daniele Lain, Ivan Puddu, Nicolas Dutly, Srdjan Čapkun. Breaking Bad: How Compilers Break Constant-Time Implementations. Proceedings of the 20th ACM Asia Conference on Computer and Communications Security (ASIA CCS 2025), 2025, pp. 1690-1706. <a href="https://doi.org/10.1145/3708821.3733909" target="_blank" rel="noopener noreferrer">doi:10.1145/3708821.3733909</a>. Shows how compiler optimizations undo defensive constant-time code, such as choosing between two values with arithmetic instead of a secret-dependent branch, and, in a large study of hardened cryptographic libraries on x86, ARM, RISC-V and MIPS targets, finds compiler-induced secret-dependent operations in some of them: the lesson of Same Source, Two Binaries and Keeping the Binary Honest.</li>
       <li><strong>Constant-time implementation verification.</strong> José Bacelar Almeida, Manuel Barbosa, Gilles Barthe, François Dupressoir, Michael Emmi. Verifying Constant-Time Implementations. 25th USENIX Security Symposium, 2016, pp. 53-70. <a href="https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/almeida" target="_blank" rel="noopener noreferrer">Official proceedings entry</a>. The published defensive verification method for constant-time software implementations.</li>
     </ul>
   </section>
 
 <!-- END GENERATED FURTHER READING -->
+    <!-- BEGIN GENERATED RELATED DEMOS -->
+
+<nav class="related-demos" aria-labelledby="related-demos-title">
+    <h2 id="related-demos-title">Related demos</h2>
+    <ul role="list">
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-hqc-timing/">HQC Timing</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-hqc-vault/">HQC Vault</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-kyberslash/">KyberSlash</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-lattice-fault/">Lattice Fault</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/">Timing Oracle</a></li>
+    </ul>
+  </nav>
+
+<!-- END GENERATED RELATED DEMOS -->
 
 <script type="module" src="/src/main.ts"></script>
   </body>

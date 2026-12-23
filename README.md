@@ -121,14 +121,6 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 predicted success rates that the page and the kit must both reproduce. A separate script
 computed them from the written channel model, not with this lab's code.
 
-## Related Demos
-
-- [crypto-lab-hqc-timing](https://systemslibrarian.github.io/crypto-lab-hqc-timing/) — HQC's BCH-decoder timing oracle, the constant-time sibling of this cache attack.
-- [crypto-lab-hqc-vault](https://systemslibrarian.github.io/crypto-lab-hqc-vault/) — the HQC KEM whose optimized decoder this attack targets.
-- [crypto-lab-kyberslash](https://systemslibrarian.github.io/crypto-lab-kyberslash/) — a timing attack on ML-KEM from variable-time division, the same class of implementation bug.
-- [crypto-lab-lattice-fault](https://systemslibrarian.github.io/crypto-lab-lattice-fault/) — fault-injection key recovery against ML-KEM/ML-DSA, another implementation-level PQC break.
-- [crypto-lab-timing-oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/) — the general timing/cache side-channel pattern this attack is an instance of.
-
 ---
 
 *Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
@@ -139,8 +131,28 @@ computed them from the written channel model, not with this lab's code.
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Original HQC paper.** Carlos Aguilar Melchor, Olivier Blazy, Jean-Christophe Deneuville, Philippe Gaborit, Gilles Zémor. Efficient Encryption From Random Quasi-Cyclic Codes. IEEE Transactions on Information Theory 64(5), 2018, pp. 3927-3943. [doi:10.1109/tit.2018.2804444](https://doi.org/10.1109/tit.2018.2804444). The paper that introduced HQC: encryption based on decoding random quasi-cyclic codes in the Hamming metric, with an IND-CPA security proof and an analysis of decryption failures. Start here for the scheme that the HQC attacks below target.
+- **Timing attack on HQC's BCH decoder.** Guillaume Wafo-Tapa, Slim Bettaieb, Loïc Bidoux, Philippe Gaborit, Etienne Marcatel. A Practicable Timing Attack Against HQC and its Countermeasure. Advances in Mathematics of Communications 16(3), pp. 621-642; published online 2020. [doi:10.3934/amc.2020126](https://doi.org/10.3934/amc.2020126). A chosen-ciphertext timing attack that recovers the HQC secret key because the running time of the BCH decoder depends on the weight of the error, with a constant-time BCH decoder as the countermeasure: the 2020 entry of How HQC Got Here.
+- **Original Flush+Reload paper.** Yuval Yarom, Katrina Falkner. FLUSH+RELOAD: A High Resolution, Low Noise, L3 Cache Side-Channel Attack. 23rd USENIX Security Symposium, 2014; first circulated as IACR ePrint 2013/448. [IACR ePrint 2013/448](https://eprint.iacr.org/2013/448). Introduces Flush+Reload, which watches a victim's accesses to memory pages it shares with the spy through the last-level cache, so the two need not share a CPU core. The Flush+Reload Oracle exhibit and the Challenge's cache probes model this measurement.
+- **Cache-timing attack on HQC.** Senyang Huang, Rui Qi Sim, Chitchanok Chuengsatiansup, Qian Guo, Thomas Johansson. Cache-Timing Attack Against HQC. IACR Transactions on Cryptographic Hardware and Embedded Systems 2023(3), 2023, pp. 136-163. [doi:10.46586/tches.v2023.i3.136-163](https://doi.org/10.46586/tches.v2023.i3.136-163). The first chosen-ciphertext cache-timing attacks on the HQC reference implementation: a leak while two vectors are generated gives a plaintext-checking oracle, shown with Flush+Reload and with Prime+Probe on Intel SGX, and the key is recovered from about 53,857 traces on average. It is the 2023 entry of How HQC Got Here.
+- **Cache-timing attack on optimized HQC.** Haiyue Dong, Qian Guo. Breaking Optimized HQC: The First Cache-Timing Full Decryption Oracle Key-Recovery Attack in Post-Quantum Cryptography. Advances in Cryptology – CRYPTO 2026, Springer, 2026, pp. 224-255. [doi:10.1007/978-3-032-35398-6_8](https://doi.org/10.1007/978-3-032-35398-6_8). The attack behind this lab: a cache-timing full-decryption oracle against an optimized HQC implementation, used to recover the secret key. The Flush+Reload Oracle exhibit and the Challenge are classroom models inspired by it, on synthetic bits.
+- **How compilers break constant-time code.** Moritz Schneider, Daniele Lain, Ivan Puddu, Nicolas Dutly, Srdjan Čapkun. Breaking Bad: How Compilers Break Constant-Time Implementations. Proceedings of the 20th ACM Asia Conference on Computer and Communications Security (ASIA CCS 2025), 2025, pp. 1690-1706. [doi:10.1145/3708821.3733909](https://doi.org/10.1145/3708821.3733909). Shows how compiler optimizations undo defensive constant-time code, such as choosing between two values with arithmetic instead of a secret-dependent branch, and, in a large study of hardened cryptographic libraries on x86, ARM, RISC-V and MIPS targets, finds compiler-induced secret-dependent operations in some of them: the lesson of Same Source, Two Binaries and Keeping the Binary Honest.
 - **Constant-time implementation verification.** José Bacelar Almeida, Manuel Barbosa, Gilles Barthe, François Dupressoir, Michael Emmi. Verifying Constant-Time Implementations. 25th USENIX Security Symposium, 2016, pp. 53-70. [Official proceedings entry](https://www.usenix.org/conference/usenixsecurity16/technical-sessions/presentation/almeida). The published defensive verification method for constant-time software implementations.
 
 <!-- END GENERATED FURTHER READING -->
 
-The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [HQC Timing](https://systemslibrarian.github.io/crypto-lab-hqc-timing/)
+- [HQC Vault](https://systemslibrarian.github.io/crypto-lab-hqc-vault/)
+- [KyberSlash](https://systemslibrarian.github.io/crypto-lab-kyberslash/)
+- [Lattice Fault](https://systemslibrarian.github.io/crypto-lab-lattice-fault/)
+- [Timing Oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
+
+<!-- END GENERATED RELATED DEMOS -->
+
+The page and these two lists share `src/reading.json` and `src/related.json`. Run `npm run reading:write` after editing either; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
