@@ -109,7 +109,7 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 ```
 
 - **45 unit tests**, 11 of them for the Challenge.
-- **15 tests for the Python kit**, which has its own separate Python version of the channel
+- **22 tests for the Python kit**, which has its own separate Python version of the channel
   and of the rules.
 - **34 browser tests**, 16 of them for the Challenge. They run real Python in the page, and
   the accessibility gate checks the panel after a finished run and after an error.
