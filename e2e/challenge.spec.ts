@@ -45,10 +45,24 @@ const EXERCISES = [
   },
 ];
 
-test('the control program is the solution on the constant-time binary', () => {
+test('the control program is the solution on the constant-time binary', async ({ page }) => {
   const { solution, control } = EXERCISES[0]!;
   expect(control).not.toBe(solution);
   expect(control).toContain('counts = oracle.probe_constant_time(rounds)');
+
+  // One button loads the same control from the page. It is the solution with two changed lines: the comment
+  // and the probe. If the solution changes and a replacement finds nothing, this list is no longer complete.
+  await page.goto('./#challenge');
+  await page.locator('#student-worked summary').click();
+  await page.getByRole('button', { name: 'Load the constant-time version' }).click();
+  const loaded = (await page.locator('#student-code').inputValue()).split('\n');
+  const original = solution.split('\n');
+  expect(loaded).toHaveLength(original.length);
+  expect(loaded.filter((line, index) => line !== original[index]).map((line) => line.trim())).toEqual([
+    '# The only change: read the constant-time binary, where every read is a hit.',
+    'counts = oracle.probe_constant_time(rounds)',
+  ]);
+  await expect(page.locator('#student-extension-code')).toHaveText(loaded.join('\n'));
 });
 
 test('the quick reference names the return type of this lab', async ({ page }) => {

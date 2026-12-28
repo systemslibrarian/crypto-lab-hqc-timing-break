@@ -31,6 +31,11 @@ const READING = [
   },
 ];
 
+/** The worked program with one change: it reads the constant-time binary. */
+const constantTimeSolution = weightedSolution
+  .replace('# Spend every round on the optimized binary: only there does a hit depend on the bit.', '# The only change: read the constant-time binary, where every read is a hit.')
+  .replace('oracle.probe_optimized(rounds)', 'oracle.probe_constant_time(rounds)');
+
 export const weightedVote: StudentExercise<number[]> = {
   id: 'hqc-weighted-vote',
   label: `Recover ${SECRET_BITS} secret bits from noisy cache probes`,
@@ -57,6 +62,13 @@ export const weightedVote: StudentExercise<number[]> = {
     title: 'Weigh each position by its log odds',
     prediction: 'Nearly every fresh game is won. A calculation gives about 1 lost game in 45,000. A majority vote on the same counts wins about 65 games in 100. The same program on the constant-time binary wins about 1 game in 4 billion.',
     explanation: 'A majority vote turns each position into one 0 or 1 and counts all 45 positions the same. About 34 of them sit on a busy line and vote almost like a coin, so together they can outvote the 11 or so quiet positions, which are always right. The weighted vote keeps the counts. A position that read 15 hits or none gets the weight +6.9 or −6.9. A busy position near half hits gets a weight close to 0. So the quiet positions decide. With 15 rounds the weighted vote loses a game only when some bit has no quiet position, or just one that the busy noise outweighs. A majority vote would need about 500 rounds to win 9,999 games in 10,000, more than 30 times as many probes. Adding up all hits of a bit also keeps the counts: it is a weighted vote too, in which each position counts with its hits minus 7.5, half of its 15 reads. It wins about 999 games in 1,000. It loses more often than the log odds vote, because the busy positions still move the sum a little. On the constant-time binary every count is 15. Every bit then gets the same large positive score, and the answer is 32 ones. It is right only for the one secret in about 4 billion that is all ones.',
+    extension: {
+      source: UNUSED_JAVASCRIPT,
+      pythonSource: constantTimeSolution,
+      title: 'The same program on the constant-time binary',
+      prediction: 'About 1 game in 4 billion is won, so expect 0 wins.',
+      explanation: 'Only the name of the probe changes. Every read is a hit, so all counts are 15 and the program answers 1 for every bit. About half of the bits are right by chance, but a win needs all 32.',
+    },
   },
   createGame: () => createWeightedVoteChallenge(),
 };
@@ -99,6 +111,10 @@ export function mountHqcTimingChallenge(panel: HTMLElement): StudentWorkspace {
         if (text.includes('serialized bytes')) item.innerHTML = QUICK_REFERENCE;
         else if (text.includes('byte format on the card')) item.remove();
       }
+      // The shared panel calls a second worked program an extended attack. Here it is the control.
+      const control = mounted.querySelector('#student-load-extension');
+      if (control) control.textContent = 'Load the constant-time version';
+      mounted.querySelector('#student-extension .student-reference-code')?.setAttribute('aria-label', 'Worked program on the constant-time binary');
       // The section and the box inside it carry the same name. A screen reader needs two different names.
       const printed = mounted.querySelector('#student-output');
       printed?.removeAttribute('aria-labelledby');
